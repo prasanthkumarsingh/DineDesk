@@ -1,0 +1,70 @@
+{
+  "name": "dinedesk-pos",
+  "private": true,
+  "type": "module",
+  "version": "0.1.0",
+  "packageManager": "pnpm@10.30.3",
+  "scripts": {
+    "dev": "vite --config apps/pos-desktop/vite.config.ts",
+    "hub": "tsx services/outlet-hub/src/main.ts",
+    "desktop": "tsx scripts/desktop.ts",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "build": "vite build --config apps/pos-desktop/vite.config.ts",
+    "package:win": "pnpm build && pnpm build:electron && electron-builder --win nsis",
+    "check": "pnpm typecheck && pnpm test && pnpm build",
+    "build:electron": "tsx scripts/build-electron.ts"
+  },
+  "dependencies": {
+    "@hookform/resolvers": "5.2.2",
+    "@radix-ui/react-dialog": "1.1.15",
+    "@supabase/supabase-js": "2.95.3",
+    "class-variance-authority": "0.7.1",
+    "clsx": "2.1.1",
+    "fastify": "5.7.4",
+    "idb": "8.0.3",
+    "lucide-react": "0.563.0",
+    "react": "19.2.4",
+    "react-dom": "19.2.4",
+    "react-hook-form": "7.71.1",
+    "react-router-dom": "7.13.0",
+    "tailwind-merge": "3.4.0",
+    "zod": "4.3.6",
+    "zustand": "5.0.11"
+  },
+  "devDependencies": {
+    "@tailwindcss/vite": "4.1.18",
+    "@types/node": "24.10.9",
+    "@types/react": "19.2.13",
+    "@types/react-dom": "19.2.3",
+    "@vitejs/plugin-react": "5.1.4",
+    "electron": "40.2.1",
+    "electron-builder": "26.7.0",
+    "esbuild": "0.27.3",
+    "tailwindcss": "4.1.18",
+    "tsx": "4.21.0",
+    "typescript": "5.9.3",
+    "vite": "7.3.1",
+    "vitest": "4.0.18"
+  },
+  "main": "dist-electron/main.cjs",
+  "build": {
+    "appId": "in.dinedesk.pos",
+    "productName": "DineDesk POS",
+    "directories": {
+      "output": "release"
+    },
+    "files": [
+      "dist/**/*",
+      "dist-electron/**/*",
+      "package.json"
+    ],
+    "win": {
+      "target": "nsis"
+    },
+    "nsis": {
+      "oneClick": false,
+      "allowToChangeInstallationDirectory": true
+    }
+  }
+}

@@ -1,0 +1,15 @@
+import {z} from 'zod';
+export const commandSchema=z.object({id:z.string().uuid(),revision:z.number().int().nonnegative(),type:z.enum(['open','add','edit','kot','move','invoice','pay','refund','shiftOpen','cash','shiftClose','review','print','settings','menu']),payload:z.record(z.string(),z.unknown())});
+export type Command=z.infer<typeof commandSchema>;
+export type Tender='Cash'|'UPI'|'Card'|'Pluxee';
+export interface MenuItem {id:string;name:string;category:string;price:number;veg:boolean;eligible:boolean;station:string;icon:string;variants:{name:string;extra:number}[];modifiers:{name:string;extra:number}[];active:boolean}
+export interface Line {id:string;menuId:string;name:string;price:number;qty:number;sent:number;guest:string;held:boolean;note:string;modifier:string;sentModifier:string;sentNote:string;station:string;eligible:boolean;cancelReason?:string}
+export interface Order {id:string;table:string;guests:number;waiter:string;mode:'Dine-in'|'Takeaway';status:'open'|'completed';lines:Line[];created:string}
+export interface Ticket {id:string;number:string;orderId:string;table:string;waiter:string;time:string;station:string;changes:{name:string;qty:number;action:'ADD'|'CANCEL';modifier:string;note:string}[]}
+export interface PrintJob {id:string;ticketId:string;copy:'KITCHEN'|'COUNTER';status:'queued'|'printed'|'failed'|'delivery-unknown';attempts:number;reprints:number}
+export interface Payment {id:string;method:Tender;amount:number;received:number;change:number;status:'pending'|'failed'|'unknown'|'succeeded';verification:'manual'|'mock';settlement:'unsettled'|'simulated';reference:string;time:string}
+export interface Allocation {lineId:string;qty:number}
+export interface Invoice {id:string;orderId:string;guest:string;time:string;lines:{lineId:string;name:string;qty:number;rate:number;net:number;tax:number;total:number;eligible:boolean;modifier:string}[];subtotal:number;tax:number;total:number;taxBps:number;discountBps:number;payments:Payment[];refunds:{id:string;paymentId:string;amount:number;reason:string;time:string}[]}
+export interface Shift {id:string;opened:string;closed?:string;opening:number;movements:{id:string;kind:'paid-in'|'paid-out'|'drop';amount:number;reason:string}[];expected?:number;counted?:number;variance?:number;denominations?:Record<string,number>;review?:string;sync:'queued'|'synced'}
+export interface State {revision:number;tenantId:string;outletId:string;menu:MenuItem[];tables:{id:string;section:string;seats:number}[];orders:Order[];tickets:Ticket[];jobs:PrintJob[];invoices:Invoice[];shifts:Shift[];settings:{restaurant:string;taxBps:number;discountBps:number;kitchenPrinter:string;counterPrinter:string};events:{id:string;type:string;time:string;revision:number}[];outbox:{id:string;eventId:string;attempts:number;status:'queued';nextAttempt?:string}[];commands:Record<string,{revision:number}>;audit:{time:string;action:string;reason:string}[]}
+export interface StorageAdapter {read():Promise<State>;execute(command:Command):Promise<State>}
