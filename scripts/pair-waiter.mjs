@@ -1,0 +1,14 @@
+import QRCode from 'qrcode';
+import {mkdir} from 'node:fs/promises';
+import {resolve} from 'node:path';
+const address=process.env.HUB_PUBLIC_URL;
+if(!address||new URL(address).protocol!=='https:')throw new Error('Set HUB_PUBLIC_URL to the Android-trusted HTTPS origin, e.g. https://hub.restaurant.example');
+if(!process.env.HUB_TOKEN)throw new Error('Set the same HUB_TOKEN used by the running hub. Never enter it in the waiter app.');
+const admin=process.env.HUB_ADMIN_URL||'http://127.0.0.1:4310';
+const response=await fetch(admin+'/v1/device-enrollments',{method:'POST',headers:{authorization:'Bearer '+process.env.HUB_TOKEN,'content-type':'application/json'},body:'{}'});
+if(!response.ok)throw new Error(`Enrollment failed: ${response.status}`);
+const {token,expiresIn}=await response.json();
+await mkdir('artifacts',{recursive:true});const file=resolve('artifacts/waiter-pairing.svg');
+await QRCode.toFile(file,JSON.stringify({address:new URL(address).origin,token}),{type:'svg',width:450,errorCorrectionLevel:'M'});
+console.log(`Open ${file} and scan it in the waiter app within ${expiresIn} seconds.`);
+console.log('Manual setup: hub address '+new URL(address).origin+'; short-lived pairing token '+token);

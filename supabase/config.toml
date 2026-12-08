@@ -1,0 +1,12 @@
+project_id = "dinedesk-dev-local"
+
+[db.seed]
+enabled = false
+
+[auth]
+site_url = "http://127.0.0.1:5180/"
+additional_redirect_urls = ["http://localhost:5180/", "http://127.0.0.1:5180/reset-password", "http://127.0.0.1:5180/owner"]
+
+[auth.email]
+enable_signup = true
+enable_confirmations = true

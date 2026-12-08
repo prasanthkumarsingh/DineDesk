@@ -1,0 +1,4 @@
+import {Stack} from 'expo-router';
+import {SafeAreaProvider} from 'react-native-safe-area-context';
+import {Provider} from '../src/provider';
+export default function Root(){return <SafeAreaProvider><Provider><Stack screenOptions={{headerTintColor:'#167568'}}><Stack.Screen name="index" options={{headerShown:false}}/><Stack.Screen name="(tabs)" options={{headerShown:false}}/><Stack.Screen name="pairing" options={{title:'Pair restaurant device'}}/><Stack.Screen name="login" options={{title:'Staff login'}}/><Stack.Screen name="table/[id]" options={{title:'Table & guests'}}/><Stack.Screen name="menu/[id]" options={{headerShown:false}}/><Stack.Screen name="review/[id]" options={{title:'Send to kitchen'}}/><Stack.Screen name="history/[id]" options={{title:'KOT history'}}/><Stack.Screen name="sync" options={{title:'Connection & sync'}}/></Stack></Provider></SafeAreaProvider>;}

@@ -1,0 +1,74 @@
+import {expect,it} from 'vitest';
+import {randomUUID} from 'node:crypto';
+import {createHub} from '../services/outlet-hub/src/server';
+import {setStaffPin} from '../services/outlet-hub/src/auth';
+import {roleTemplate} from '../packages/contracts/src/branch-config';
+
+it('isolates three floors and branch staff assignments and rejects archiving a newly occupied table',{timeout:20000},async()=>{
+ const restaurant=randomUUID(),otherRestaurant=randomUUID(),kumar=randomUUID(),anotherKumar=randomUUID(),asha=randomUUID();
+ const beach=createHub(':memory:','local',{empty:true,tenantId:restaurant,outletId:randomUUID()});
+ const mvp=createHub(':memory:','local',{empty:true,tenantId:restaurant,outletId:randomUUID()});
+ const otherBeach=createHub(':memory:','local',{empty:true,tenantId:otherRestaurant,outletId:randomUUID()});
+ const headers={authorization:'Bearer local'};
+ const person=(id:string,name:string,role:'Manager'|'Cashier'|'Waiter',active=true)=>({id,name,role,active,permissions:roleTemplate(role)});
+ const apply=(hub:typeof beach,version:number,staff:ReturnType<typeof person>[])=>{
+  const {tenantId,outletId}=hub.store.read();
+  hub.store.policy.apply({restaurantId:tenantId,branchId:outletId,version,staff});
+ };
+ const login=(hub:typeof beach,staff:string,pin:string)=>hub.app.inject({method:'POST',url:'/v1/staff/login',headers,payload:{staff,pin}});
+ try{
+  expect(beach.store.read().tables).toEqual([]);
+  expect((await beach.app.inject({url:'/v1/staff/directory',headers})).json()).toEqual([]);
+  for(const hub of [beach,mvp])setStaffPin(hub.store,kumar,'7461');
+  setStaffPin(beach.store,anotherKumar,'6352');
+  setStaffPin(beach.store,asha,'9236');
+  const staff=[person(kumar,'Kumar','Manager'),person(anotherKumar,'Kumar','Cashier'),person(asha,'Asha','Waiter')];
+  apply(beach,1,staff);apply(mvp,1,[person(kumar,'Kumar','Cashier')]);
+  const directory=(await beach.app.inject({url:'/v1/staff/directory',headers})).json();
+  expect(directory.map((row:{name:string})=>row.name)).toEqual(['Kumar','Kumar']);
+  expect(directory[0].code).not.toBe(directory[1].code);
+  expect(directory.every((row:object)=>Object.keys(row).length===4)).toBe(true);
+  expect((await login(beach,kumar,'0000')).statusCode).toBe(401);
+  expect((await login(beach,asha,'9236')).statusCode).toBe(401);
+  const manager=(await login(beach,kumar,'7461')).json();
+  expect(manager.permissions).toContain('hardware');
+  expect(manager.permissions).not.toContain('owner-verified');
+  expect((await login(mvp,kumar,'7461')).json().permissions).not.toContain('hardware');
+  expect((await login(otherBeach,kumar,'7461')).statusCode).toBe(401);
+  expect((await beach.app.inject('/v1/waiter/directory')).statusCode).toBe(401);
+
+  const enrollment=await beach.app.inject({method:'POST',url:'/v1/device-enrollments',headers:{...headers,'x-staff-session':manager.session},payload:{}});
+  const paired=await beach.app.inject({method:'POST',url:'/v1/enrollment/redeem',payload:{token:enrollment.json().token}});
+  const device={authorization:'Bearer '+paired.json().token};
+  expect((await mvp.app.inject({url:'/v1/waiter/directory',headers:device})).statusCode).toBe(401);
+  expect((await beach.app.inject({url:'/v1/waiter/directory',headers:device})).json()).toContainEqual(expect.objectContaining({id:asha,role:'Waiter'}));
+  const waiter=await beach.app.inject({method:'POST',url:'/v1/waiter/login',headers:device,payload:{staff:asha,pin:'9236'}});
+  const table={id:randomUUID(),name:'Table 01',section:'AC Hall'};
+  beach.store.applyFloor(1,[table]);
+  expect((await beach.app.inject({url:'/v1/waiter/state',headers:{...device,'x-staff-session':waiter.json().session}})).json().tables).toEqual([table]);
+  expect((await beach.app.inject({url:'/v1/state',headers})).json().tables).toEqual([table]);
+  expect(mvp.store.read().tables).toEqual([]);
+  expect(otherBeach.store.read().tables).toEqual([]);
+  const actor={actor:kumar,permissions:[]};
+  const order=randomUUID();
+  beach.store.execute({id:randomUUID(),revision:beach.store.read().revision,type:'shiftOpen',payload:{opening:0}},actor);
+  beach.store.execute({id:order,revision:beach.store.read().revision,type:'open',payload:{table:table.id,guests:2}},actor);
+  expect(()=>beach.store.applyFloor(2,[{...table,archived:true}])).toThrow('Close or move the open order');
+  expect(beach.store.floorVersion()).toBe(1);
+  const second={id:randomUUID(),name:'Table 02',section:'AC Hall',disabled:true};
+  beach.store.applyFloor(2,[{...table,disabled:true},second]);
+  const command=(type:'open'|'move',payload:Record<string,unknown>)=>beach.store.execute({id:randomUUID(),revision:beach.store.read().revision,type,payload},actor);
+  expect(()=>command('open',{table:second.id,guests:2})).toThrow('Unknown table');
+  expect(()=>command('move',{orderId:order,table:second.id})).toThrow('Destination must be available');
+  expect(beach.store.read().orders.find(row=>row.id===order)?.status).toBe('open');
+  beach.store.applyFloor(3,[{...table,disabled:true},{...second,disabled:false}]);
+  command('move',{orderId:order,table:second.id});
+  beach.store.applyFloor(4,[{...table,archived:true},{...second,disabled:false}]);
+  expect(beach.store.read().orders.find(row=>row.id===order)?.table).toBe(second.id);
+  apply(beach,2,staff.map(row=>row.id===kumar?{...row,active:false,assigned:false}:row));
+  expect((await beach.app.inject({url:'/v1/staff/session',headers:{...headers,'x-staff-session':manager.session}})).json()).toBeNull();
+  expect((await login(beach,kumar,'7461')).statusCode).toBe(401);
+  expect((await login(mvp,kumar,'7461')).statusCode).toBe(200);
+  expect(beach.store.read().orders.find(row=>row.id===order)?.waiterId).toBe(kumar);
+ }finally{await Promise.all([beach.app.close(),mvp.app.close(),otherBeach.app.close()]);}
+});

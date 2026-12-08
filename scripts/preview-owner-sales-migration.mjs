@@ -1,0 +1,12 @@
+import {execFileSync} from 'node:child_process';
+import {readdirSync,readFileSync,writeFileSync,mkdirSync} from 'node:fs';
+import {resolve} from 'node:path';
+import {createHash} from 'node:crypto';
+const database='dinedesk_sales_preview_'+Date.now()+'_test',migration='202611220001_owner_sales_reports.sql';
+const psql=resolve('artifacts/postgres-runtime/pgsql/bin/psql.exe'),args=['-h','127.0.0.1','-p','55539','-U','postgres','-X','-v','ON_ERROR_STOP=1'];
+const run=(db,...commands)=>execFileSync(psql,[...args,'-d',db,...commands],{encoding:'utf8',windowsHide:true,maxBuffer:16*1024*1024});
+run('postgres','-c','CREATE DATABASE '+database);run(database,'-f','scripts/postgres-test-bootstrap.sql');
+for(const file of readdirSync('supabase/migrations').filter(f=>f.endsWith('.sql')&&f<migration).sort())run(database,'-f','supabase/migrations/'+file);
+run(database,'-c','BEGIN','-f','supabase/migrations/'+migration,'-c','ROLLBACK');
+if(run(database,'-At','-c',"select count(*) from pg_proc where pronamespace='public'::regnamespace and proname='owner_sales_report'").trim()!=='0')throw Error('Preview did not roll back');
+const result={database,migration,sha256:createHash('sha256').update(readFileSync('supabase/migrations/'+migration)).digest('hex'),result:'Validated inside BEGIN/ROLLBACK; report function absent after rollback',hostedChanges:false};mkdirSync('artifacts/owner-sales',{recursive:true});writeFileSync('artifacts/owner-sales/migration-preview.json',JSON.stringify(result,null,2));console.log(JSON.stringify(result,null,2));

@@ -1,3 +1,5 @@
+> Historical verification record. Current shared-hub results and limitations: [Local hub verification](LOCAL_HUB_VERIFICATION.md).
+
 # Verification record
 
 Executed on Windows with Node 24.15.0, pnpm 10.30.3 and Electron 40.2.1.

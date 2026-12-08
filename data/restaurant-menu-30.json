@@ -1,0 +1,952 @@
+[
+  {
+    "id": "restaurant30-paneer-tikka",
+    "name": "Paneer tikka",
+    "category": "Starters",
+    "price": 28500,
+    "veg": true,
+    "eligible": false,
+    "station": "Kitchen",
+    "icon": "🥗",
+    "variants": [
+      {
+        "name": "6 pieces",
+        "extra": 0
+      },
+      {
+        "name": "10 pieces",
+        "extra": 14000
+      }
+    ],
+    "modifiers": [
+      {
+        "name": "Less spicy",
+        "extra": 0
+      },
+      {
+        "name": "Extra mint chutney",
+        "extra": 2000
+      }
+    ],
+    "active": true
+  },
+  {
+    "id": "restaurant30-hara-bhara-kebab",
+    "name": "Hara bhara kebab",
+    "category": "Starters",
+    "price": 22500,
+    "veg": true,
+    "eligible": false,
+    "station": "Kitchen",
+    "icon": "🥗",
+    "variants": [
+      {
+        "name": "6 pieces",
+        "extra": 0
+      },
+      {
+        "name": "10 pieces",
+        "extra": 11000
+      }
+    ],
+    "modifiers": [
+      {
+        "name": "Less spicy",
+        "extra": 0
+      },
+      {
+        "name": "Extra mint chutney",
+        "extra": 2000
+      }
+    ],
+    "active": true
+  },
+  {
+    "id": "restaurant30-crispy-corn",
+    "name": "Crispy corn",
+    "category": "Starters",
+    "price": 19500,
+    "veg": true,
+    "eligible": false,
+    "station": "Kitchen",
+    "icon": "🥗",
+    "variants": [
+      {
+        "name": "Regular",
+        "extra": 0
+      },
+      {
+        "name": "Large",
+        "extra": 9000
+      }
+    ],
+    "modifiers": [
+      {
+        "name": "Less spicy",
+        "extra": 0
+      },
+      {
+        "name": "Extra mint chutney",
+        "extra": 2000
+      }
+    ],
+    "active": true
+  },
+  {
+    "id": "restaurant30-chilli-paneer",
+    "name": "Chilli paneer",
+    "category": "Starters",
+    "price": 26500,
+    "veg": true,
+    "eligible": false,
+    "station": "Kitchen",
+    "icon": "🥗",
+    "variants": [
+      {
+        "name": "Regular",
+        "extra": 0
+      },
+      {
+        "name": "Large",
+        "extra": 12500
+      }
+    ],
+    "modifiers": [
+      {
+        "name": "Less spicy",
+        "extra": 0
+      },
+      {
+        "name": "Extra mint chutney",
+        "extra": 2000
+      },
+      {
+        "name": "Extra cheese",
+        "extra": 3500
+      }
+    ],
+    "active": true
+  },
+  {
+    "id": "restaurant30-chicken-tikka",
+    "name": "Chicken tikka",
+    "category": "Starters",
+    "price": 32500,
+    "veg": false,
+    "eligible": false,
+    "station": "Kitchen",
+    "icon": "🥗",
+    "variants": [
+      {
+        "name": "6 pieces",
+        "extra": 0
+      },
+      {
+        "name": "10 pieces",
+        "extra": 16000
+      }
+    ],
+    "modifiers": [
+      {
+        "name": "Less spicy",
+        "extra": 0
+      },
+      {
+        "name": "Extra mint chutney",
+        "extra": 2000
+      }
+    ],
+    "active": true
+  },
+  {
+    "id": "restaurant30-dal-makhani",
+    "name": "Dal makhani",
+    "category": "Mains",
+    "price": 24500,
+    "veg": true,
+    "eligible": false,
+    "station": "Kitchen",
+    "icon": "🥘",
+    "variants": [
+      {
+        "name": "Regular",
+        "extra": 0
+      },
+      {
+        "name": "Large",
+        "extra": 10000
+      }
+    ],
+    "modifiers": [
+      {
+        "name": "Less spicy",
+        "extra": 0
+      },
+      {
+        "name": "Extra gravy",
+        "extra": 4000
+      },
+      {
+        "name": "Extra butter",
+        "extra": 2000
+      }
+    ],
+    "active": true
+  },
+  {
+    "id": "restaurant30-paneer-butter-masala",
+    "name": "Paneer butter masala",
+    "category": "Mains",
+    "price": 29500,
+    "veg": true,
+    "eligible": false,
+    "station": "Kitchen",
+    "icon": "🥘",
+    "variants": [
+      {
+        "name": "Regular",
+        "extra": 0
+      },
+      {
+        "name": "Large",
+        "extra": 12000
+      }
+    ],
+    "modifiers": [
+      {
+        "name": "Less spicy",
+        "extra": 0
+      },
+      {
+        "name": "Extra gravy",
+        "extra": 4000
+      },
+      {
+        "name": "Extra butter",
+        "extra": 2000
+      }
+    ],
+    "active": true
+  },
+  {
+    "id": "restaurant30-kadai-paneer",
+    "name": "Kadai paneer",
+    "category": "Mains",
+    "price": 28500,
+    "veg": true,
+    "eligible": false,
+    "station": "Kitchen",
+    "icon": "🥘",
+    "variants": [
+      {
+        "name": "Regular",
+        "extra": 0
+      },
+      {
+        "name": "Large",
+        "extra": 11500
+      }
+    ],
+    "modifiers": [
+      {
+        "name": "Less spicy",
+        "extra": 0
+      },
+      {
+        "name": "Extra gravy",
+        "extra": 4000
+      },
+      {
+        "name": "Extra butter",
+        "extra": 2000
+      }
+    ],
+    "active": true
+  },
+  {
+    "id": "restaurant30-butter-chicken",
+    "name": "Butter chicken",
+    "category": "Mains",
+    "price": 36500,
+    "veg": false,
+    "eligible": false,
+    "station": "Kitchen",
+    "icon": "🥘",
+    "variants": [
+      {
+        "name": "Regular",
+        "extra": 0
+      },
+      {
+        "name": "Large",
+        "extra": 15000
+      }
+    ],
+    "modifiers": [
+      {
+        "name": "Less spicy",
+        "extra": 0
+      },
+      {
+        "name": "Extra gravy",
+        "extra": 4000
+      },
+      {
+        "name": "Extra butter",
+        "extra": 2000
+      }
+    ],
+    "active": true
+  },
+  {
+    "id": "restaurant30-chicken-curry",
+    "name": "Chicken curry",
+    "category": "Mains",
+    "price": 33500,
+    "veg": false,
+    "eligible": false,
+    "station": "Kitchen",
+    "icon": "🥘",
+    "variants": [
+      {
+        "name": "Regular",
+        "extra": 0
+      },
+      {
+        "name": "Large",
+        "extra": 14000
+      }
+    ],
+    "modifiers": [
+      {
+        "name": "Less spicy",
+        "extra": 0
+      },
+      {
+        "name": "Extra gravy",
+        "extra": 4000
+      },
+      {
+        "name": "Extra butter",
+        "extra": 2000
+      }
+    ],
+    "active": true
+  },
+  {
+    "id": "restaurant30-butter-naan",
+    "name": "Butter naan",
+    "category": "Breads",
+    "price": 6500,
+    "veg": true,
+    "eligible": false,
+    "station": "Kitchen",
+    "icon": "🫓",
+    "variants": [
+      {
+        "name": "1 piece",
+        "extra": 0
+      },
+      {
+        "name": "2 pieces",
+        "extra": 6500
+      }
+    ],
+    "modifiers": [
+      {
+        "name": "No butter",
+        "extra": 0
+      },
+      {
+        "name": "Extra butter",
+        "extra": 1000
+      }
+    ],
+    "active": true
+  },
+  {
+    "id": "restaurant30-garlic-naan",
+    "name": "Garlic naan",
+    "category": "Breads",
+    "price": 8500,
+    "veg": true,
+    "eligible": false,
+    "station": "Kitchen",
+    "icon": "🫓",
+    "variants": [
+      {
+        "name": "1 piece",
+        "extra": 0
+      },
+      {
+        "name": "2 pieces",
+        "extra": 8500
+      }
+    ],
+    "modifiers": [
+      {
+        "name": "No butter",
+        "extra": 0
+      },
+      {
+        "name": "Extra butter",
+        "extra": 1000
+      }
+    ],
+    "active": true
+  },
+  {
+    "id": "restaurant30-tandoori-roti",
+    "name": "Tandoori roti",
+    "category": "Breads",
+    "price": 3500,
+    "veg": true,
+    "eligible": false,
+    "station": "Kitchen",
+    "icon": "🫓",
+    "variants": [
+      {
+        "name": "1 piece",
+        "extra": 0
+      },
+      {
+        "name": "2 pieces",
+        "extra": 3500
+      }
+    ],
+    "modifiers": [
+      {
+        "name": "No butter",
+        "extra": 0
+      },
+      {
+        "name": "Extra butter",
+        "extra": 1000
+      }
+    ],
+    "active": true
+  },
+  {
+    "id": "restaurant30-lachha-paratha",
+    "name": "Lachha paratha",
+    "category": "Breads",
+    "price": 7500,
+    "veg": true,
+    "eligible": false,
+    "station": "Kitchen",
+    "icon": "🫓",
+    "variants": [
+      {
+        "name": "1 piece",
+        "extra": 0
+      },
+      {
+        "name": "2 pieces",
+        "extra": 7500
+      }
+    ],
+    "modifiers": [
+      {
+        "name": "No butter",
+        "extra": 0
+      },
+      {
+        "name": "Extra butter",
+        "extra": 1000
+      }
+    ],
+    "active": true
+  },
+  {
+    "id": "restaurant30-stuffed-kulcha",
+    "name": "Stuffed kulcha",
+    "category": "Breads",
+    "price": 9500,
+    "veg": true,
+    "eligible": false,
+    "station": "Kitchen",
+    "icon": "🫓",
+    "variants": [
+      {
+        "name": "1 piece",
+        "extra": 0
+      },
+      {
+        "name": "2 pieces",
+        "extra": 9500
+      }
+    ],
+    "modifiers": [
+      {
+        "name": "No butter",
+        "extra": 0
+      },
+      {
+        "name": "Extra butter",
+        "extra": 1000
+      }
+    ],
+    "active": true
+  },
+  {
+    "id": "restaurant30-steamed-rice",
+    "name": "Steamed rice",
+    "category": "Rice",
+    "price": 14500,
+    "veg": true,
+    "eligible": false,
+    "station": "Kitchen",
+    "icon": "🍚",
+    "variants": [
+      {
+        "name": "Regular",
+        "extra": 0
+      },
+      {
+        "name": "Large",
+        "extra": 6500
+      }
+    ],
+    "modifiers": [
+      {
+        "name": "Less spicy",
+        "extra": 0
+      },
+      {
+        "name": "Extra raita",
+        "extra": 3000
+      }
+    ],
+    "active": true
+  },
+  {
+    "id": "restaurant30-jeera-rice",
+    "name": "Jeera rice",
+    "category": "Rice",
+    "price": 17500,
+    "veg": true,
+    "eligible": false,
+    "station": "Kitchen",
+    "icon": "🍚",
+    "variants": [
+      {
+        "name": "Regular",
+        "extra": 0
+      },
+      {
+        "name": "Large",
+        "extra": 8000
+      }
+    ],
+    "modifiers": [
+      {
+        "name": "Less spicy",
+        "extra": 0
+      },
+      {
+        "name": "Extra raita",
+        "extra": 3000
+      }
+    ],
+    "active": true
+  },
+  {
+    "id": "restaurant30-vegetable-biryani",
+    "name": "Vegetable biryani",
+    "category": "Rice",
+    "price": 26500,
+    "veg": true,
+    "eligible": false,
+    "station": "Kitchen",
+    "icon": "🍚",
+    "variants": [
+      {
+        "name": "Regular",
+        "extra": 0
+      },
+      {
+        "name": "Large",
+        "extra": 12000
+      }
+    ],
+    "modifiers": [
+      {
+        "name": "Less spicy",
+        "extra": 0
+      },
+      {
+        "name": "Extra raita",
+        "extra": 3000
+      }
+    ],
+    "active": true
+  },
+  {
+    "id": "restaurant30-chicken-biryani",
+    "name": "Chicken biryani",
+    "category": "Rice",
+    "price": 32500,
+    "veg": false,
+    "eligible": false,
+    "station": "Kitchen",
+    "icon": "🍚",
+    "variants": [
+      {
+        "name": "Regular",
+        "extra": 0
+      },
+      {
+        "name": "Large",
+        "extra": 15000
+      }
+    ],
+    "modifiers": [
+      {
+        "name": "Less spicy",
+        "extra": 0
+      },
+      {
+        "name": "Extra raita",
+        "extra": 3000
+      }
+    ],
+    "active": true
+  },
+  {
+    "id": "restaurant30-curd-rice",
+    "name": "Curd rice",
+    "category": "Rice",
+    "price": 16500,
+    "veg": true,
+    "eligible": false,
+    "station": "Kitchen",
+    "icon": "🍚",
+    "variants": [
+      {
+        "name": "Regular",
+        "extra": 0
+      },
+      {
+        "name": "Large",
+        "extra": 7500
+      }
+    ],
+    "modifiers": [
+      {
+        "name": "No chilli",
+        "extra": 0
+      },
+      {
+        "name": "Extra curd",
+        "extra": 2500
+      }
+    ],
+    "active": true
+  },
+  {
+    "id": "restaurant30-gulab-jamun",
+    "name": "Gulab jamun",
+    "category": "Desserts",
+    "price": 9500,
+    "veg": true,
+    "eligible": false,
+    "station": "Kitchen",
+    "icon": "🍨",
+    "variants": [
+      {
+        "name": "2 pieces",
+        "extra": 0
+      },
+      {
+        "name": "4 pieces",
+        "extra": 7500
+      }
+    ],
+    "modifiers": [
+      {
+        "name": "Extra vanilla ice cream",
+        "extra": 5000
+      }
+    ],
+    "active": true
+  },
+  {
+    "id": "restaurant30-rasmalai",
+    "name": "Rasmalai",
+    "category": "Desserts",
+    "price": 13500,
+    "veg": true,
+    "eligible": false,
+    "station": "Kitchen",
+    "icon": "🍨",
+    "variants": [
+      {
+        "name": "2 pieces",
+        "extra": 0
+      },
+      {
+        "name": "4 pieces",
+        "extra": 11500
+      }
+    ],
+    "modifiers": [
+      {
+        "name": "Extra vanilla ice cream",
+        "extra": 5000
+      }
+    ],
+    "active": true
+  },
+  {
+    "id": "restaurant30-malai-kulfi",
+    "name": "Malai kulfi",
+    "category": "Desserts",
+    "price": 11000,
+    "veg": true,
+    "eligible": false,
+    "station": "Kitchen",
+    "icon": "🍨",
+    "variants": [
+      {
+        "name": "1 serving",
+        "extra": 0
+      },
+      {
+        "name": "2 servings",
+        "extra": 10000
+      }
+    ],
+    "modifiers": [
+      {
+        "name": "Extra vanilla ice cream",
+        "extra": 5000
+      }
+    ],
+    "active": true
+  },
+  {
+    "id": "restaurant30-eggless-brownie-with-ice-cream",
+    "name": "Eggless brownie with ice cream",
+    "category": "Desserts",
+    "price": 18500,
+    "veg": true,
+    "eligible": false,
+    "station": "Kitchen",
+    "icon": "🍨",
+    "variants": [
+      {
+        "name": "1 serving",
+        "extra": 0
+      },
+      {
+        "name": "2 servings",
+        "extra": 17000
+      }
+    ],
+    "modifiers": [
+      {
+        "name": "Extra vanilla ice cream",
+        "extra": 5000
+      },
+      {
+        "name": "Extra chocolate sauce",
+        "extra": 2000
+      }
+    ],
+    "active": true
+  },
+  {
+    "id": "restaurant30-gajar-halwa",
+    "name": "Gajar halwa",
+    "category": "Desserts",
+    "price": 14500,
+    "veg": true,
+    "eligible": false,
+    "station": "Kitchen",
+    "icon": "🍨",
+    "variants": [
+      {
+        "name": "Regular",
+        "extra": 0
+      },
+      {
+        "name": "Large",
+        "extra": 6500
+      }
+    ],
+    "modifiers": [
+      {
+        "name": "Extra vanilla ice cream",
+        "extra": 5000
+      }
+    ],
+    "active": true
+  },
+  {
+    "id": "restaurant30-fresh-lime-soda",
+    "name": "Fresh lime soda",
+    "category": "Drinks",
+    "price": 9500,
+    "veg": true,
+    "eligible": false,
+    "station": "Beverage",
+    "icon": "🍹",
+    "variants": [
+      {
+        "name": "250 ml",
+        "extra": 0
+      },
+      {
+        "name": "400 ml",
+        "extra": 3500
+      }
+    ],
+    "modifiers": [
+      {
+        "name": "Sweet",
+        "extra": 0
+      },
+      {
+        "name": "Salted",
+        "extra": 0
+      },
+      {
+        "name": "Sweet and salted",
+        "extra": 0
+      },
+      {
+        "name": "No added sugar",
+        "extra": 0
+      }
+    ],
+    "active": true
+  },
+  {
+    "id": "restaurant30-masala-chaas",
+    "name": "Masala chaas",
+    "category": "Drinks",
+    "price": 7500,
+    "veg": true,
+    "eligible": false,
+    "station": "Beverage",
+    "icon": "🍹",
+    "variants": [
+      {
+        "name": "250 ml",
+        "extra": 0
+      },
+      {
+        "name": "400 ml",
+        "extra": 3000
+      }
+    ],
+    "modifiers": [
+      {
+        "name": "No ice",
+        "extra": 0
+      },
+      {
+        "name": "Less salt",
+        "extra": 0
+      }
+    ],
+    "active": true
+  },
+  {
+    "id": "restaurant30-mango-lassi",
+    "name": "Mango lassi",
+    "category": "Drinks",
+    "price": 12500,
+    "veg": true,
+    "eligible": false,
+    "station": "Beverage",
+    "icon": "🍹",
+    "variants": [
+      {
+        "name": "250 ml",
+        "extra": 0
+      },
+      {
+        "name": "400 ml",
+        "extra": 4500
+      }
+    ],
+    "modifiers": [
+      {
+        "name": "No added sugar",
+        "extra": 0
+      },
+      {
+        "name": "Less ice",
+        "extra": 0
+      }
+    ],
+    "active": true
+  },
+  {
+    "id": "restaurant30-cold-coffee",
+    "name": "Cold coffee",
+    "category": "Drinks",
+    "price": 14500,
+    "veg": true,
+    "eligible": false,
+    "station": "Beverage",
+    "icon": "🍹",
+    "variants": [
+      {
+        "name": "250 ml",
+        "extra": 0
+      },
+      {
+        "name": "400 ml",
+        "extra": 5500
+      }
+    ],
+    "modifiers": [
+      {
+        "name": "No added sugar",
+        "extra": 0
+      },
+      {
+        "name": "Less ice",
+        "extra": 0
+      },
+      {
+        "name": "Extra vanilla ice cream",
+        "extra": 4000
+      }
+    ],
+    "active": true
+  },
+  {
+    "id": "restaurant30-mineral-water",
+    "name": "Mineral water",
+    "category": "Drinks",
+    "price": 3000,
+    "veg": true,
+    "eligible": false,
+    "station": "Beverage",
+    "icon": "🍹",
+    "variants": [
+      {
+        "name": "500 ml",
+        "extra": 0
+      },
+      {
+        "name": "1 litre",
+        "extra": 2500
+      }
+    ],
+    "modifiers": [
+      {
+        "name": "Chilled",
+        "extra": 0
+      },
+      {
+        "name": "Room temperature",
+        "extra": 0
+      }
+    ],
+    "active": true
+  }
+]

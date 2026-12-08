@@ -1,0 +1,49 @@
+import java.nio.file.Files
+import java.nio.file.StandardCopyOption
+
+// Android's native tasks may hard-link SDK/cache libraries that were previously
+// linked into OneDrive. Break only generated copies, after CMake and before
+// Gradle snapshots task outputs. SDK files and global caches remain untouched.
+gradle.beforeProject { project ->
+    // Release codegen paths can exceed Ninja's Windows MAX_PATH limit.
+    // Let CMake hash long object paths instead of embedding the entire source path.
+    ['com.android.application', 'com.android.library'].each { plugin ->
+        project.pluginManager.withPlugin(plugin) {
+            def android = project.extensions.getByName('android')
+            android.defaultConfig.externalNativeBuild.cmake.arguments.add('-DCMAKE_OBJECT_PATH_MAX=240')
+            if (plugin == 'com.android.application') {
+                android.externalNativeBuild.cmake.buildStagingDirectory = new File(System.getProperty('dinedesk.stagingRoot'), 'cxx/app')
+            }
+        }
+    }
+    project.tasks.configureEach { task ->
+        if (task.name.startsWith('buildCMake')) {
+            task.doLast {
+                def root = new File(System.getProperty('dinedesk.stagingRoot')).toPath().toAbsolutePath().normalize()
+                task.outputs.files.files.each { output ->
+                    def directory = output.toPath().toAbsolutePath().normalize()
+                    if (!directory.startsWith(root)) {
+                        throw new GradleException('Refusing to materialize native outputs outside the managed build directory')
+                    }
+                    if (Files.exists(directory)) {
+                        Files.walk(directory).withCloseable { paths ->
+                            paths.filter { it.toString().endsWith('.so') }.forEach { file ->
+                                def modified = Files.getLastModifiedTime(file)
+                                def temporary = Files.createTempFile(file.parent, '.dinedesk-native-', '.tmp')
+                                try {
+                                    Files.newInputStream(file).withCloseable { input ->
+                                        Files.newOutputStream(temporary).withCloseable { stream -> input.transferTo(stream) }
+                                    }
+                                    Files.setLastModifiedTime(temporary, modified)
+                                    Files.move(temporary, file, StandardCopyOption.REPLACE_EXISTING)
+                                } finally {
+                                    Files.deleteIfExists(temporary)
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}

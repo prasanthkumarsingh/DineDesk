@@ -1,0 +1,10 @@
+import {readFileSync,readdirSync,writeFileSync,mkdirSync} from 'node:fs';
+import {createHash} from 'node:crypto';
+import {join} from 'node:path';
+const read=path=>JSON.parse(readFileSync(path,'utf8'));
+const version=read('apps/company-admin/package.json').version;
+const inputs=['apps/company-admin/src/OwnerSales.tsx','apps/company-admin/src/sales-api.ts','apps/company-admin/src/cloud.tsx','apps/company-admin/src/cloud.css','packages/domain/src/reports.ts','supabase/migrations/202611220001_owner_sales_reports.sql'];
+const files=directory=>readdirSync(directory,{withFileTypes:true}).flatMap(e=>e.isDirectory()?files(join(directory,e.name)):[join(directory,e.name)]);
+const hash=path=>createHash('sha256').update(readFileSync(path)).digest('hex');
+const result={version,builtAt:new Date().toISOString(),sourceHashes:Object.fromEntries(inputs.map(p=>[p,hash(p)])),files:files('apps/company-admin/dist').map(path=>({path,sha256:hash(path)})),posRebuildRequired:false,waiterRebuildRequired:false,deployed:false};
+mkdirSync('artifacts/owner-sales',{recursive:true});writeFileSync('artifacts/owner-sales/portal-build.json',JSON.stringify(result,null,2));console.log(JSON.stringify({version,files:result.files.length,deployed:false},null,2));

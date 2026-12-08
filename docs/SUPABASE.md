@@ -1,5 +1,7 @@
 # Supabase setup
 
+For Company Admin and the Restaurant Owner Dashboard, see the [DineDesk cloud onboarding runbook](CLOUD_ONBOARDING.md). The setup below covers the existing POS cloud integration.
+
 The app runs without cloud credentials. For a shared cloud project, provision a Supabase project through your account, then apply `supabase/migrations/202610130001_tenant_isolation.sql` using Supabase SQL Editor or your migration pipeline. The migration uses Supabase Auth and Storage schemas and is not intended for a plain SQLite database.
 
 Copy `.env.example` to `.env`; set `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY` from the project's public client settings. Restart Vite. Owner sign-in uses Supabase password authentication and never reuses local demo staff identities. Create an owner through Supabase Auth. In trusted server/admin SQL, create the tenant, outlet and matching `tenant_members` row. Provision tenant memberships only with server-side admin privileges. The desktop/cloud event adapter must use the authenticated owner's valid tenant/outlet, not demo fixture IDs.
@@ -16,4 +18,4 @@ psql '<disposable Supabase PostgreSQL connection string>' -v ON_ERROR_STOP=1 -f 
 
 The SQL assertions are provided but **were not executed in this environment**, which has no configured Supabase/PostgreSQL database. Extend them with storage policies and mutation/delete checks before deployment. The local transaction tests do not prove PostgreSQL RLS isolation.
 
-`SupabaseEventAdapter` only demonstrates idempotent event delivery. Full tenant-aware synchronization, durable acknowledgment cursors and retry handling remain incomplete; the application never drains the outbox automatically. Leave unsynced records queued until that lifecycle is implemented and tested.
+Menu availability adds a hub-owned sync worker with durable acknowledgments, cursors, retries and a cloud-originated request queue. Apply `202610150001_menu_availability.sql` after the original migration. See [Menu availability](MENU_AVAILABILITY.md) for trusted-host credentials, provider limitations and the exact data synchronized. The app still runs locally without cloud credentials.

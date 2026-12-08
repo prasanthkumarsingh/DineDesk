@@ -2,7 +2,7 @@
   "name": "dinedesk-pos",
   "private": true,
   "type": "module",
-  "version": "0.1.0",
+  "version": "0.2.20",
   "packageManager": "pnpm@10.30.3",
   "scripts": {
     "dev": "vite --config apps/pos-desktop/vite.config.ts",
@@ -11,11 +11,21 @@
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "build": "vite build --config apps/pos-desktop/vite.config.ts",
-    "package:win": "pnpm build && pnpm build:electron && electron-builder --win nsis",
-    "check": "pnpm typecheck && pnpm test && pnpm build",
-    "build:electron": "tsx scripts/build-electron.ts"
+    "package:win": "pnpm build && pnpm build:electron && pnpm build:hub && electron-builder --win nsis --x64",
+    "check": "pnpm typecheck && pnpm typecheck:waiter && pnpm test && pnpm build",
+    "build:electron": "tsx scripts/build-electron.ts",
+    "waiter": "pnpm --filter @dinedesk/waiter-app start",
+    "typecheck:waiter": "pnpm --filter @dinedesk/waiter-app typecheck",
+    "pair:waiter": "node scripts/pair-waiter.mjs",
+    "hub:data": "tsx scripts/hub-data.ts",
+    "dev:pos": "vite --config apps/pos-desktop/vite.config.ts",
+    "dev:hub": "tsx services/outlet-hub/src/main.ts",
+    "build:hub": "tsx scripts/build-hub.ts",
+    "package:win:dinedesk-dev": "pnpm build && pnpm build:electron && tsx scripts/build-hub.ts --dinedesk-dev && electron-builder --win nsis --x64 -c.win.signAndEditExecutable=false -c.directories.output=release/dinedesk-dev",
+    "package:win:unsigned": "pnpm build && pnpm build:electron && pnpm build:hub && electron-builder --win nsis --x64 -c.win.signAndEditExecutable=false"
   },
   "dependencies": {
+    "@fastify/websocket": "^11.3.4",
     "@hookform/resolvers": "5.2.2",
     "@radix-ui/react-dialog": "1.1.15",
     "@supabase/supabase-js": "2.95.3",
@@ -24,6 +34,7 @@
     "fastify": "5.7.4",
     "idb": "8.0.3",
     "lucide-react": "0.563.0",
+    "qrcode": "^1.5.4",
     "react": "19.2.4",
     "react-dom": "19.2.4",
     "react-hook-form": "7.71.1",
@@ -60,11 +71,22 @@
       "package.json"
     ],
     "win": {
-      "target": "nsis"
+      "target": "nsis",
+      "requestedExecutionLevel": "asInvoker"
     },
     "nsis": {
       "oneClick": false,
-      "allowToChangeInstallationDirectory": true
-    }
+      "allowToChangeInstallationDirectory": true,
+      "perMachine": true,
+      "allowElevation": true,
+      "include": "installer/installer.nsh",
+      "runAfterFinish": false
+    },
+    "extraResources": [
+      {
+        "from": "dist-hub",
+        "to": "hub"
+      }
+    ]
   }
 }

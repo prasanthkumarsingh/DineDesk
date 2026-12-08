@@ -1,0 +1,5 @@
+import type {Command,State} from '../../../packages/contracts/src/index';
+import {Button} from '../../../packages/ui/src/index';
+export function MenuCreate({send}:{send:(type:Command['type'],payload:Record<string,unknown>)=>Promise<State|undefined>}){
+ return <form className="panel padded form-stack" onSubmit={async e=>{e.preventDefault();const form=e.currentTarget,f=new FormData(form);const result=await send('menu',{create:{id:crypto.randomUUID(),name:String(f.get('name')),category:String(f.get('category')),price:Math.round(Number(f.get('price'))*100),station:String(f.get('station')),veg:f.get('veg')==='on',eligible:true,icon:'',active:true,variants:[{name:'Regular',extra:0}],modifiers:[]}});if(result)form.reset();}}><h3>Add menu item</h3><label>Name<input name="name" required/></label><label>Category<input name="category" required/></label><label>Price (₹)<input name="price" type="number" min="0.01" step="0.01" required/></label><label>Kitchen station<input name="station" defaultValue="Kitchen" required/></label><label><input name="veg" type="checkbox" defaultChecked/> Vegetarian</label><Button>Add to shared menu</Button></form>;
+}

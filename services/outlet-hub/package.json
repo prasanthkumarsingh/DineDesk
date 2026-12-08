@@ -1,1 +1,6 @@
-{"name":"@dinedesk/outlet-hub","version":"0.1.0","private":true}
+{
+  "name": "@dinedesk/outlet-hub",
+  "version": "0.2.13",
+  "private": true,
+  "type": "module"
+}

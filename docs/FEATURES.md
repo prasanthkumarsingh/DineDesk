@@ -1,3 +1,5 @@
+> Current shared-hub milestone: [setup and checklist](../README.md), [verification](LOCAL_HUB_VERIFICATION.md). Older browser-only persistence descriptions below are superseded.
+
 # Feature checklist
 
 | Capability | Status |
@@ -15,7 +17,7 @@
 | Cash, UPI, card, Pluxee, mixed tender, reference/status capture | Manual recording and mock simulation |
 | Pluxee item eligibility / remaining amount | Working domain constraint; not merchant acceptance |
 | Refund correction | Working local manual record; no provider reversal |
-| Printer failure/retry, unknown delivery, audited reprints | Working simulation |
+| Windows queue printing, destination retry, outcome unknown, audited reprints | Implemented in 0.2.0; paper acceptance pending |
 | 80 mm KOT/receipt templates, separate route labels | Working preview; hardware pending |
 | Float, cash sales/refunds, paid-in/out, drops, denomination close/variance | Working |
 | Closed declaration preservation and manager review | Working demo workflow |
@@ -28,6 +30,6 @@
 | Production staff auth/RBAC, tenant provisioning and audit authorization | Pending |
 | Provider payment reconciliation, pending/unknown resolution, chargebacks | Pending |
 | Signed/installed Windows app, tested NSIS installer | Packaging instructions supplied; install verification pending |
-| Real printer/payment integrations, LAN waiter/KDS | Pending |
+| Physical printer acceptance, real payment integrations, LAN waiter/KDS acceptance | Pending on-site verification |
 
 This is a tested development starter. Commercial production readiness depends on printer hardware testing, payment integration, tenant isolation execution, operational validation and the pending controls above.

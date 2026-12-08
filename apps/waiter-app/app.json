@@ -1,0 +1,35 @@
+{
+  "expo": {
+    "name": "DineDesk Waiter",
+    "slug": "dinedesk-waiter",
+    "scheme": "dinedesk-waiter",
+    "version": "0.2.4",
+    "orientation": "default",
+    "userInterfaceStyle": "light",
+    "plugins": [
+      "expo-router",
+      "expo-secure-store",
+      "expo-sqlite",
+      [
+        "expo-camera",
+        {
+          "cameraPermission": "Scan your restaurant's device enrollment QR code.",
+          "recordAudioAndroid": false
+        }
+      ],
+      "./plugins/withRestaurantHTTPS.cjs"
+    ],
+    "android": {
+      "package": "in.dinedesk.waiter",
+      "versionCode": 6
+    },
+    "ios": {
+      "bundleIdentifier": "in.dinedesk.waiter",
+      "supportsTablet": true
+    },
+    "experiments": {
+      "typedRoutes": false
+    }
+  }
+}
+
