@@ -2,7 +2,7 @@
   "name": "dinedesk-pos",
   "private": true,
   "type": "module",
-  "version": "0.2.20",
+  "version": "0.2.22",
   "packageManager": "pnpm@10.30.3",
   "scripts": {
     "dev": "vite --config apps/pos-desktop/vite.config.ts",
