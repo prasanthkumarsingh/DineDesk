@@ -19,6 +19,57 @@ function Get-Tree([string]$Path,[string]$Prefix='') {
  }
 }
 
+function Get-CloudWarning {
+  try {
+   $settings=Get-Content -LiteralPath (Join-Path $data 'config.json') -Raw -Encoding UTF8 | ConvertFrom-Json
+   $cloudHost=([uri]$settings.POS_SETUP_URL).DnsSafeHost
+   if($cloudHost){$null=[Net.Dns]::GetHostAddresses($cloudHost)}
+  } catch [Net.Sockets.SocketException] {
+   return "Windows cannot resolve the cloud host $cloudHost. Check DNS and the Supabase project."
+  } catch {
+   # The hub validates missing or malformed configuration before sending.
+  }
+}
+
+function Get-RemovalPlan {
+ try {
+  $inspection=Invoke-HubMaintenance 'inspect-removal'
+ } catch {
+  $reason=$_.Exception.Message
+  if((Test-Path -LiteralPath $fence) -or $reason -notmatch '^(There are unsynced restaurant records\.|Close all open (orders|shifts) )'){throw}
+  if($reason -like 'There are unsynced*'){
+   $warning=Get-CloudWarning
+   if($warning){$reason="$warning`r`n$reason"}
+  }
+  return @{Keep=$true;Reason=$reason}
+ }
+ $assigned=$inspection.binding
+ if($assigned -and !(Test-Path -LiteralPath $fence)){
+  $warning=Get-CloudWarning
+  if($warning){return @{Keep=$true;Reason="$warning`r`nRestaurant: $($assigned.restaurantName)`r`nBranch: $($assigned.branchName)"}}
+ }
+ return @{Keep=$false;Binding=$assigned}
+}
+
+function Confirm-KeepBackup([string]$Reason){
+ $prompt="$Reason`r`n`r`nUninstall only the app and keep this counter's data and activation on this PC? A verified backup is required. Sync stops until you reinstall on this PC. Choose No to cancel."
+ return [Windows.Forms.MessageBox]::Show($prompt,'Keep local data and uninstall?','YesNo','Warning','Button2') -eq 'Yes'
+}
+
+function Complete-RemovalPlan($Plan){
+ if($Plan.Keep){return 'Keep'}
+ if($Plan.Binding){
+  try {$null=Invoke-HubMaintenance 'release-counter'}
+  catch {
+   # An interrupted release may have committed. Keep the service for retry.
+   if(Test-Path -LiteralPath $fence){throw}
+   if(!(Confirm-KeepBackup $_.Exception.Message)){return 'Cancel'}
+   return 'Keep'
+  }
+ }
+ return 'Clear'
+}
+
 function Stop-Hub {
  $service.Refresh()
  if($service.Status -ne 'Stopped'){
@@ -64,7 +115,7 @@ try {
    if(Test-Path -LiteralPath $desktop){$roots+=@{Path=$desktop;Name=('desktop-'+$roots.Count)}}
   }
  }
- $binding=$null
+ $plan=@{Keep=$false}
  $service=Get-Service DineDeskHub -ErrorAction SilentlyContinue
  if(Test-Path -LiteralPath $data){
   Assert-RegularPath $data
@@ -76,14 +127,18 @@ try {
   if($installed.PathName -ne $expected){throw 'The Windows hub belongs to a different installation. Run the uninstaller for that installation.'}
   $restart=$service.Status -eq 'Running'
   Stop-Hub
-  $binding=(Invoke-HubMaintenance 'inspect-removal').binding
+  $plan=Get-RemovalPlan
  } elseif($service){
   throw 'The restaurant data folder is missing. Contact DineDesk to verify the counter assignment.'
  }
- $scope=if($binding){"Restaurant: $($binding.restaurantName)`r`nBranch: $($binding.branchName)"}else{'Restaurant and branch: This PC has no assigned counter.'}
- $confirmation=[Windows.Forms.MessageBox]::Show("$scope`r`n`r`nRemove this counter's local data after verifying its backup? Cloud records and sales history will be kept.",'Remove local data','OKCancel','Warning','Button2')
- if($confirmation -ne 'OK'){exit 2}
-
+ if($plan.Keep){
+  if(!(Confirm-KeepBackup $plan.Reason)){exit 2}
+ }else{
+  $binding=$plan.Binding
+  $scope=if($binding){"Restaurant: $($binding.restaurantName)`r`nBranch: $($binding.branchName)"}else{'Restaurant and branch: This PC has no assigned counter.'}
+  $confirmation=[Windows.Forms.MessageBox]::Show("$scope`r`n`r`nRemove this counter's local data after verifying its backup? Cloud records and sales history will be kept.",'Remove local data','OKCancel','Warning','Button2')
+  if($confirmation -ne 'OK'){exit 2}
+ }
  if($roots.Count){
   $backupBase=Join-Path $env:ProgramData 'DineDesk\UninstallBackups'
   foreach($root in $roots){
@@ -132,7 +187,13 @@ try {
    }
   }
   ConvertTo-Json -InputObject $manifest | Set-Content -LiteralPath (Join-Path $backup 'backup-manifest.json') -Encoding UTF8
-  if($binding){$null=Invoke-HubMaintenance 'release-counter'}
+  $decision=Complete-RemovalPlan $plan
+  if($decision -eq 'Cancel'){exit 2}
+  if($decision -eq 'Keep'){
+   $null=[Windows.Forms.MessageBox]::Show("Data and activation kept. Reinstall on this PC to resume. Verified backup:`r`n$backup",'DineDesk POS Uninstall','OK','Information')
+   exit 0
+  }
+  if($decision -ne 'Clear'){throw 'Unexpected removal decision.'}
   $clearing=$true
   foreach($root in $roots){
    Assert-RegularPath $root.Path

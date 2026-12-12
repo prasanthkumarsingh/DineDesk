@@ -1,4 +1,4 @@
-﻿# Windows restaurant installation
+# Windows restaurant installation
 
 ## Build and release
 
@@ -82,6 +82,10 @@ To restore, stop the service, archive the entire current data directory, restore
 Windows Settings → Apps → DineDesk POS → Uninstall offers **Keep local data** (selected by default) and **Remove local data**. Keep preserves the counter assignment and restaurant data for reinstallation. Upgrades and silent uninstalls use Keep.
 
 Remove requires Windows administrator authorization and displays the restaurant and branch before confirmation. The uninstaller checks open orders, open shifts and pending cloud delivery while the hub is stopped. It creates and verifies an administrator-only backup in `%ProgramData%\DineDesk\UninstallBackups` before releasing the cloud assignment and clearing local data. The next installation opens **Enter setup code**. Cloud sales and records are preserved. The project must have Supabase migration `202611300001_pos_counter_release.sql` for the release to succeed. If the cloud response is interrupted, retry Remove to confirm release. The local data remains available for backup while the counter is paused.
+
+If orders or shifts remain open, delivery is pending, or DNS fails before release, **Remove local data** offers an app-only uninstall with a verified backup. Choose **No** to cancel. Choosing **Yes** keeps the live database and activation on this PC. Reinstall here to resume, close outstanding work, restore cloud connectivity and verify Cloud Delivery before retrying removal. Do not move this counter to another PC while release is pending. An uncertain release still requires a retry with the installed service. Backup or integrity failures stop removal.
+
+Run the Windows decision tests with `powershell.exe -NoProfile -ExecutionPolicy Bypass -File tests\uninstall-data.test.ps1`. On a disposable PC also verify cancellation, offline uninstall, backup hashes, same-PC reinstall, sync and online release.
 
 ## Verification and release acceptance
 
