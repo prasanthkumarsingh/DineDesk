@@ -41,30 +41,33 @@ function Get-RemovalPlan {
    $warning=Get-CloudWarning
    if($warning){$reason="$warning`r`n$reason"}
   }
-  return @{Keep=$true;Reason=$reason}
+  return @{Archive=$true;Reason=$reason}
  }
  $assigned=$inspection.binding
  if($assigned -and !(Test-Path -LiteralPath $fence)){
   $warning=Get-CloudWarning
-  if($warning){return @{Keep=$true;Reason="$warning`r`nRestaurant: $($assigned.restaurantName)`r`nBranch: $($assigned.branchName)"}}
+  if($warning){return @{Archive=$true;Reason="$warning`r`nRestaurant: $($assigned.restaurantName)`r`nBranch: $($assigned.branchName)"}}
  }
- return @{Keep=$false;Binding=$assigned}
+ return @{Archive=$false;Binding=$assigned}
 }
 
-function Confirm-KeepBackup([string]$Reason){
- $prompt="$Reason`r`n`r`nUninstall only the app and keep this counter's data and activation on this PC? A verified backup is required. Sync stops until you reinstall on this PC. Choose No to cancel."
- return [Windows.Forms.MessageBox]::Show($prompt,'Keep local data and uninstall?','YesNo','Warning','Button2') -eq 'Yes'
+function Confirm-ArchiveReset([string]$Reason){
+ $prompt="$Reason`r`n`r`nClear the active hotel database and saved logins for all users on this PC? The next installation will ask for hotel activation.`r`n`r`nUnsynced records and open work will be available only in the backup and will not sync automatically. The old cloud assignment may need administrator release before activation. Choose No to cancel and keep working."
+ return [Windows.Forms.MessageBox]::Show($prompt,'Reset hotel after verified backup?','YesNo','Warning','Button2') -eq 'Yes'
 }
 
 function Complete-RemovalPlan($Plan){
- if($Plan.Keep){return 'Keep'}
+ if($Plan.Archive){
+  if(!(Confirm-ArchiveReset $Plan.Reason)){return 'Cancel'}
+  return 'Archive'
+ }
  if($Plan.Binding){
   try {$null=Invoke-HubMaintenance 'release-counter'}
   catch {
    # An interrupted release may have committed. Keep the service for retry.
    if(Test-Path -LiteralPath $fence){throw}
-   if(!(Confirm-KeepBackup $_.Exception.Message)){return 'Cancel'}
-   return 'Keep'
+   if(!(Confirm-ArchiveReset $_.Exception.Message)){return 'Cancel'}
+   return 'Archive'
   }
  }
  return 'Clear'
@@ -115,7 +118,7 @@ try {
    if(Test-Path -LiteralPath $desktop){$roots+=@{Path=$desktop;Name=('desktop-'+$roots.Count)}}
   }
  }
- $plan=@{Keep=$false}
+ $plan=@{Archive=$false}
  $service=Get-Service DineDeskHub -ErrorAction SilentlyContinue
  if(Test-Path -LiteralPath $data){
   Assert-RegularPath $data
@@ -131,9 +134,7 @@ try {
  } elseif($service){
   throw 'The restaurant data folder is missing. Contact DineDesk to verify the counter assignment.'
  }
- if($plan.Keep){
-  if(!(Confirm-KeepBackup $plan.Reason)){exit 2}
- }else{
+ if(!$plan.Archive){
   $binding=$plan.Binding
   $scope=if($binding){"Restaurant: $($binding.restaurantName)`r`nBranch: $($binding.branchName)"}else{'Restaurant and branch: This PC has no assigned counter.'}
   $confirmation=[Windows.Forms.MessageBox]::Show("$scope`r`n`r`nRemove this counter's local data after verifying its backup? Cloud records and sales history will be kept.",'Remove local data','OKCancel','Warning','Button2')
@@ -189,18 +190,19 @@ try {
   ConvertTo-Json -InputObject $manifest | Set-Content -LiteralPath (Join-Path $backup 'backup-manifest.json') -Encoding UTF8
   $decision=Complete-RemovalPlan $plan
   if($decision -eq 'Cancel'){exit 2}
-  if($decision -eq 'Keep'){
-   $null=[Windows.Forms.MessageBox]::Show("Data and activation kept. Reinstall on this PC to resume. Verified backup:`r`n$backup",'DineDesk POS Uninstall','OK','Information')
-   exit 0
-  }
-  if($decision -ne 'Clear'){throw 'Unexpected removal decision.'}
+  $notice=''
+  if($decision -eq 'Archive'){
+   $notice="Cloud release was not confirmed. Contact your administrator to reconcile unsynced records and the old counter before reactivation."
+   Set-Content -LiteralPath (Join-Path $backup 'RECOVERY-REQUIRED.txt') -Value $notice -Encoding UTF8
+  }elseif($decision -ne 'Clear'){throw 'Unexpected removal decision.'}
   $clearing=$true
   foreach($root in $roots){
    Assert-RegularPath $root.Path
    $null=Get-Tree $root.Path
    Remove-Item -LiteralPath $root.Path -Force -Recurse
+   if(Test-Path -LiteralPath $root.Path){throw "Could not clear $($root.Path)."}
   }
-  $null=[Windows.Forms.MessageBox]::Show("Local data removed. Verified backup:`r`n$backup",'DineDesk POS Uninstall','OK','Information')
+  $null=[Windows.Forms.MessageBox]::Show("Local data removed. Reinstall to activate a hotel.`r`n$notice`r`nVerified backup:`r`n$backup",'DineDesk POS Uninstall','OK','Information')
  }
  exit 0
 } catch {
