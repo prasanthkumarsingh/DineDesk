@@ -151,7 +151,7 @@ try {
     await send('Page.enable'); await send('Runtime.enable');
     await send('Emulation.setDeviceMetricsOverride',{width:1440,height:1100,deviceScaleFactor:1,mobile:false});
     delayOverview=true;
-    await go('/');await see('Company Admin');
+    await go('/');await see('Forgot password');
     await set('input[type=email]','ops-admin@example.test');await set('input[type=password]','fixture-password');
     await click('Sign in');await see('Loading overview');await see('Needs attention');delayOverview=false;
     await screenshot('overview');mark('Company sign-in, overview loading and populated dashboard');

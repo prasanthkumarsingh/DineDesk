@@ -1,0 +1,17 @@
+{
+  "database": "dinedesk_dashboard_1797432910164_test",
+  "checks": [
+    "Company sign-in, overview loading and populated dashboard",
+    "All four rendered metric counts match their drill-down rows",
+    "Duplicate branch names resolve to their parent restaurant and back preserves the search",
+    "Branch setup code issued and revoked through the rendered branch screen",
+    "Owner invitation generated and pending status refreshed",
+    "Renewal refreshes the expiring count and unblock records the required reason",
+    "Sales grants, Today and All branches defaults, branch coverage, grouping, custom dates and authorized versus denied export",
+    "Failed metrics are unavailable and retry recovers",
+    "390px dashboard, navigation drawer and restaurant directory",
+    "Created a restaurant with one branch and added a second branch",
+    "Owner Sales route renders the shared report and fits a 390px viewport",
+    "Owner remains isolated from Company Admin and other restaurants"
+  ]
+}

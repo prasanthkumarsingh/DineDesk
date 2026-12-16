@@ -1,3 +1,4 @@
+import { cloudMessage } from './cloud-network';
 import {useEffect, useState, type FormEvent, type ReactNode} from 'react';
 import {Link, NavLink, useLocation, useNavigate, useSearchParams} from 'react-router-dom';
 import {useQuery} from '@tanstack/react-query';
@@ -31,7 +32,7 @@ const nextDay = (value: string) => new Date(Date.parse(value) + 86_400_000).toIS
 
 export function RequestState({query, label}: {query: {isPending: boolean; isError: boolean; error: Error | null; refetch: () => unknown}; label: string}) {
     if (query.isPending) return <p className="ops-state" role="status">Loading {label}…</p>;
-    if (query.isError) return <div className="error-box" role="alert">Unable to load {label}. {query.error?.message}{' '}
+    if (query.isError) return <div className="error-box" role="alert">Unable to load {label}. {query.error && cloudMessage(query.error)}{' '}
         <button onClick={() => void query.refetch()}>Retry</button></div>;
     return null;
 }

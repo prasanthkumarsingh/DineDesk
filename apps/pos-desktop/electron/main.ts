@@ -104,11 +104,12 @@ app.whenReady().then(async()=>{
   await waitForValue("document.querySelector('.page-heading h1')?.textContent.includes('T01')");
   await capture('cashier-01-open-table');
   async function addItem(name:string,quantity:number){
-   await ui(`[...document.querySelectorAll('.food-card')].find(b=>b.querySelector('h4')?.textContent===${JSON.stringify(name)}).click()`);
-   await waitFor('input[name=qty]');
-   await ui(`document.querySelector('input[name=qty]').value=${quantity}`);
-   await click('Add item','[role=dialog]');
-   await waitForValue("!document.querySelector('[role=dialog]')");
+   const card=`[...document.querySelectorAll('.food-card')].find(b=>b.querySelector('h4')?.textContent===${JSON.stringify(name)})`;
+   for(let i=0;i<quantity;i++){
+    await waitForValue(`!${card}.disabled`);
+    await ui(`${card}.click()`);
+    await waitForValue(`!${card}.disabled && [...document.querySelectorAll('.line-state')].some(line=>line.textContent.includes('Unsent changes'))`);
+   }
   }
   await addItem('Tea',2);
   await click('Send KOT','.order-buttons',true);
@@ -123,7 +124,7 @@ app.whenReady().then(async()=>{
   await waitFor('[role=dialog] .tabs');
   await capture('cashier-03-bill');
   await click('Issue locked invoice','[role=dialog]',true);
-  await waitFor('[role=dialog] .payment-total');
+  await waitFor('[role=dialog] .payment-overview');
   await click('Print customer bill','[role=dialog]',true);
   await waitForValue("document.body.textContent.includes('Customer bill job saved')");
   await new Promise(resolve=>setTimeout(resolve,2800));
@@ -140,16 +141,19 @@ app.whenReady().then(async()=>{
   await waitForValue(paymentFits);
   await capture('cashier-04-payment-125-percent');
   win.webContents.setZoomFactor(1);
+  await click('Exact amount','[role=dialog]');
+  await waitForValue("[...document.querySelectorAll('.payment-entry button')].some(b=>b.textContent.trim().startsWith('Record Cash payment')&&!b.disabled)");
   await click('Record Cash payment','[role=dialog]',true);
-  await waitForValue("document.querySelector('[role=dialog] .payment-total strong')?.textContent.includes('0.00')");
+  await waitForValue("document.querySelector('[role=dialog] .payment-overview > div:last-child strong')?.textContent.includes('0.00')");
   const payment=await ui("(async()=>{const s=await window.dinedesk.read();const order=s.orders.find(o=>o.table==='T01');return {status:order.status,payments:s.invoices.find(i=>i.orderId===order.id).payments.length};})()");
   if(payment.status!=='completed'||payment.payments!==1)throw Error('Cashier payment did not settle exactly once');
   await capture('cashier-05-settled');
   console.log('CASHIER_UI_PASS',JSON.stringify({tickets:beforePayment.tickets,payment}));
   await ui("document.querySelector('.dialog-close')?.click()");
   await waitForValue("!document.querySelector('[role=dialog]')");
-  await win.webContents.executeJavaScript("location.hash='/availability'");await waitFor('.availability-unlock');
-  await win.webContents.executeJavaScript(`(()=>{const input=document.querySelector('[aria-label="Manager PIN"]');Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value').set.call(input,'2468');input.dispatchEvent(new Event('input',{bubbles:true}));document.querySelector('.availability-unlock').requestSubmit();})()`);await waitFor('.availability-table tbody tr[data-item-id]');
+  await ui("(async()=>{await window.dinedesk.signIn('Manager','2468');sessionStorage.setItem('dinedesk-staff','Manager');location.hash='/availability';})()");
+  win.webContents.reload();
+  await waitFor('.availability-table tbody tr[data-item-id]');
   const firstRow=`document.querySelector('.availability-table tbody tr[data-item-id]')`;
   const allOn=`${firstRow}.querySelector('[role=switch]').getAttribute('aria-checked')==='true'`;
   const allOff=`${firstRow}.querySelector('[role=switch]').getAttribute('aria-checked')==='false'`;

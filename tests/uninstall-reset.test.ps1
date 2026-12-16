@@ -8,7 +8,6 @@ foreach($fn in $ast.EndBlock.Statements){
   . ([scriptblock]::Create($fn.Extent.Text))
  }
 }
-function Confirm-ArchiveReset {return $true}
 $start=$source.IndexOf(' if($roots.Count){')
 $end=$source.IndexOf('  $null=[Windows.Forms.MessageBox]::Show("Local data removed.', $start)
 $body=$source.Substring($start,$end-$start)+"`n }"
@@ -20,9 +19,11 @@ $roots=@(@{Name='desktop-0';Path=(Join-Path $fixture 'desktop')},@{Name='hub';Pa
 $released=$false
 function Invoke-HubMaintenance($Mode){
  if($Mode -ne 'release-counter'){throw 'Unexpected maintenance operation'}
+  if(!$Synced){throw 'Release failed'}
  $script:released=$true
+ return @{ok=$true;binding=$plan.Binding}
 }
-$plan=@{Archive=!$Synced;Binding=$Synced;Reason='Pending records'}
+$plan=@{Binding=@{branchId=[guid]::NewGuid();restaurantId=[guid]::NewGuid()}}
 foreach($root in $roots){
  $null=New-Item -ItemType Directory -Path $root.Path
 }
@@ -31,7 +32,12 @@ Set-Content -LiteralPath (Join-Path $roots[1].Path 'restaurant.db') -Value 'pend
 foreach($root in $roots){
  if((Resolve-Path -LiteralPath $root.Path).Path -ne (Join-Path $fixture (Split-Path $root.Path -Leaf))){throw 'Unexpected fixture path'}
 }
-. ([scriptblock]::Create($body))
+try{. ([scriptblock]::Create($body))}catch{
+ if($Synced -or $_.Exception.Message -ne 'Release failed'){throw}
+ foreach($root in $roots){if(!(Test-Path -LiteralPath $root.Path)){throw 'Data lost'}}
+ 'Failed release retained local data'
+ return
+}
 foreach($root in $roots){if(Test-Path -LiteralPath $root.Path){throw 'Live data survived reset'}}
 if((Get-Content -LiteralPath (Join-Path $backup 'hub\restaurant.db')) -ne 'pending records'){throw 'Missing pending records'}
 if((Get-Content -LiteralPath (Join-Path $backup 'desktop-0\login')) -ne 'old login'){throw 'Missing login backup'}

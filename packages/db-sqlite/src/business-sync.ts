@@ -5,7 +5,7 @@ import {canonical} from '../../contracts/src/canonical';
 
 export type BusinessRecord={kind:string;id:string;body:any};
 const hash=(value:unknown)=>createHash('sha256').update(canonical(value)).digest('hex');
-const privateKeys=new Set(['credential','credentials','pin','pin_hash','pinHash','password','salt','deviceSecret','device_secret','accessToken','refreshToken','authorizationCode','managerPin','ownerPin','token','authorization','reference','paymentReference','certificate','privateKey','text','printer','kitchenPrinter','counterPrinter','printerRoutes']);
+const privateKeys=new Set(['billHeader','credential','credentials','pin','pin_hash','pinHash','password','salt','deviceSecret','device_secret','accessToken','refreshToken','authorizationCode','managerPin','ownerPin','token','authorization','reference','paymentReference','certificate','privateKey','text','printer','kitchenPrinter','counterPrinter','printerRoutes']);
 export function reportingBody(value:any):any{if(Array.isArray(value))return value.map(reportingBody);if(value&&typeof value==='object')return Object.fromEntries(Object.entries(value).filter(([key])=>!privateKeys.has(key)).map(([key,v])=>[key,reportingBody(v)]));return value;}
 export function reportingSettings(settings:State['settings']){
  const {kitchenPrinter,counterPrinter,printerRoutes,printingMode,billPrint,...branchSettings}=settings;

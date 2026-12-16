@@ -5,3 +5,4 @@ import {HashRouter} from 'react-router-dom';
 import {App} from './App';
 import './style.css';
 createRoot(document.getElementById('root')!).render(<React.StrictMode><HashRouter><HubConnection><App/></HubConnection></HashRouter></React.StrictMode>);
+import './reports-desktop.css';

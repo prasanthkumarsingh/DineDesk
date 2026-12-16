@@ -28,6 +28,9 @@ export async function checkCounterRemoval(directory: string, activation: Activat
     : undefined;
    const scope = assigned ? `\n\nRestaurant: ${assigned.restaurantName}\nBranch: ${assigned.branchName}` : '';
    if (state.orders.some(order => order.status === 'open')) throw new Error('Close all open orders before removing local data.' + scope);
+   if (state.invoices.some(invoice => invoice.payments.some(payment => ['pending','unknown'].includes(payment.status)))) {
+    throw new Error('Resolve pending or unknown payments before removing local data.' + scope);
+   }
    const openShifts = state.shifts.filter(shift => !shift.closed);
    if (openShifts.length) {
     const details = openShifts.map(shift => [shift.cashierName || shift.cashier, shift.opened].filter(Boolean).join(' | ')).filter(Boolean);
@@ -88,6 +91,10 @@ export async function checkCounterRemoval(directory: string, activation: Activat
      throw new Error('Cloud counter release is unavailable. Ask DineDesk to enable it and retry removal.');
     }
     const result: unknown = response.ok ? await response.json() : undefined;
+    if (z.object({error: z.literal('approval_required')}).safeParse(result).success) {
+     if (existsSync(fence)) unlinkSync(fence);
+     throw new Error('Cloud counter release requires current Company Admin approval. Open View activation, authorize release and retry.');
+    }
     if (z.object({error: z.literal('assignment_mismatch')}).safeParse(result).success) {
      if (!alreadyPaused) unlinkSync(fence);
      throw new Error('Cloud counter release was refused because this PC’s assignment could not be matched. Contact DineDesk.');
@@ -107,7 +114,7 @@ export async function runCounterRemoval(directory: string, activation: Activatio
   result = {ok: true, ...await checkCounterRemoval(directory, activation, releaseCounter, !releaseCounter)};
  } catch (error) {
   const message = error instanceof Error ? error.message : '';
-  result = {ok: false, error: /^(The restaurant database|Close all|The counter assignment|This unassigned|The local records|There are unsynced|Windows could not|Cloud counter release|POS setup|Unable to reach)/.test(message)
+  result = {ok: false, error: /^(The restaurant database|Resolve pending|Close all|The counter assignment|This unassigned|The local records|There are unsynced|Windows could not|Cloud counter release|POS setup|Unable to reach)/.test(message)
    ? message : 'DineDesk could not verify the local database or counter identity. Contact DineDesk.'};
  }
  const path = join(directory, removalResult);

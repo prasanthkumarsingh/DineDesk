@@ -188,6 +188,28 @@ begin
     or public.pos_setup_exchange(current_setting('test.code'),device,restaurant,branch)->>'branchId' is distinct from branch::text then
     raise exception 'A mismatched release changed the assignment';
   end if;
+  if public.pos_release_counter(device,restaurant,branch)->>'error' is distinct from 'approval_required' then
+    raise exception 'Unapproved removal succeeded';
+  end if;
+end $$;
+reset role;
+set local role authenticated;
+do $$
+declare
+  restaurant uuid := current_setting('test.b')::uuid;
+  branch uuid := current_setting('test.beach')::uuid;
+begin
+  perform public.company_pos_release(restaurant,branch,
+    (public.company_pos_details(restaurant,branch)->>'device')::uuid,'release','Fixture uninstall',true,false);
+end $$;
+reset role;
+set local role anon;
+do $$
+declare
+  restaurant uuid := current_setting('test.b')::uuid;
+  branch uuid := current_setting('test.beach')::uuid;
+  device text := repeat('1',64);
+begin
   if public.pos_release_counter(device,restaurant,branch)->>'released' is distinct from 'true'
     or public.pos_release_counter(device,restaurant,branch)->>'released' is distinct from 'true'
     or public.pos_setup_exchange(current_setting('test.code'),device,restaurant,branch)->>'error' is distinct from 'invalid_code' then

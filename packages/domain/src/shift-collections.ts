@@ -17,7 +17,7 @@ export function shiftPaymentTotals(state: State, shift: Shift) {
   for (const payment of invoice.payments) {
    if (payment.status !== 'succeeded' || !includes(payment)) continue;
    const method = methods[payment.method];
-   if (method) method.collected += payment.amount;
+   if (method) method.collected += payment.amount + (payment.tip ?? 0);
    else reliable = false;
   }
   for (const refund of invoice.refunds) {

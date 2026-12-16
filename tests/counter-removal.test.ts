@@ -103,6 +103,10 @@ it('preserves the same counter on keep and starts at setup after verified backup
   const original = String(db.prepare('SELECT body FROM outlet_state').get()!.body);
   const update = (fields: Partial<State>) => db.prepare('UPDATE outlet_state SET body=?').run(JSON.stringify({...JSON.parse(original), ...fields}));
   try {
+   for (const status of ['pending','unknown']) {
+    update({invoices: [{payments:[{status}]} as State['invoices'][number]]});
+    await expect(checkCounterRemoval(directory, activation, true)).rejects.toThrow('payments');
+   }
    update({orders: [{status: 'open'} as State['orders'][number]]});
    await expect(checkCounterRemoval(directory, activation, true)).rejects.toThrow('open orders');
    update({shifts: [{} as State['shifts'][number]]});
@@ -114,6 +118,11 @@ it('preserves the same counter on keep and starts at setup after verified backup
   } finally {db.close();}
 
   expect(await checkCounterRemoval(directory, activation, false)).toEqual({binding});
+  const denied = vi.fn().mockResolvedValue(Response.json({error:'approval_required'}));
+  vi.stubGlobal('fetch',denied);
+  await expect(checkCounterRemoval(directory,activation,true)).rejects.toThrow('Company Admin approval');
+  expect(existsSync(join(directory,removalFence))).toBe(false);
+  vi.stubGlobal('fetch',request);
   cpSync(directory, backup, {recursive: true});
   await expect(checkCounterRemoval(directory, activation, true)).rejects.toThrow('Unable to reach');
   expect(existsSync(path)).toBe(true);

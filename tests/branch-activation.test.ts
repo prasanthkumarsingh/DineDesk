@@ -55,7 +55,7 @@ it('previews without consuming, recovers a lost response after restart, and bill
    await drop.promise;
    throw Error('Connection dropped after commit');
   }
-  return Response.json(activatedBy === body.device_secret ? binding : {error: 'branch_active'});
+  return Response.json(activatedBy === body.device_secret ? {...binding,heads:[{kind:'configuration',id:'current',version:5,hash:'a'.repeat(64),body:{}}]} : {error: 'branch_active'});
  });
  vi.stubGlobal('fetch', fetcher);
  try {
@@ -79,6 +79,8 @@ it('previews without consuming, recovers a lost response after restart, and bill
   await hub.app.close();
   hub = createHub(path, 'local-admin', options('first'));
   expect((await activation(hub, {action: 'resume'})).json()).toEqual({state: 'activated', binding});
+  expect(hub.store.read().settings.restaurant).toBe(binding.restaurantName);
+  expect(hub.store.delivery.currentRecords().find(r=>r.kind==='configuration')?.version).toBe(6);
   expect(hub.store.read().tables).toEqual([]);
   hub.store.applyFloor(1,[{id:'T01',name:'Table 01',section:'AC Hall'}]);
   const calls = fetcher.mock.calls.filter(([url])=>String(url).includes('pos_setup_exchange')).length;
@@ -88,6 +90,8 @@ it('previews without consuming, recovers a lost response after restart, and bill
 
   const copy = join(directory, 'copy.db');
   const original = createHub(path, 'local-admin', options('first'));
+  // Simulate a counter originally activated before the restaurant name was saved.
+  original.store.db.prepare("UPDATE outlet_state SET body=json_set(body,'$.settings.restaurant',?) WHERE id=1").run('Restaurant (awaiting activation)');
   original.store.db.prepare('VACUUM INTO ?').run(copy);
   await original.app.close();
   const copied = createHub(copy, 'local-admin', options('second'));
@@ -98,6 +102,7 @@ it('previews without consuming, recovers a lost response after restart, and bill
   fetcher.mockImplementation(async () => {throw Error('Fixture network disabled');});
   hub = createHub(path, 'local-admin', options('first'));
   expect((await activation(hub)).json()).toEqual({state: 'activated', binding});
+  expect(hub.store.read().settings.restaurant).toBe(binding.restaurantName);
   let session = (await login(hub, 'Manager', '2468')).json().session;
   const command = async (type: string, payload: object) => {
    const response = await hub.app.inject({method: 'POST', url: '/v1/commands',
@@ -124,6 +129,7 @@ it('previews without consuming, recovers a lost response after restart, and bill
   await command('billPrint', {invoiceId: invoice.id});
   await command('pay', {invoiceId: invoice.id, method: 'Cash', amount: invoice.total});
   const {tickets, jobs, invoices} = hub.store.read();
+  expect(tickets.find(t=>t.kind==='bill')?.receiptRows?.[0].cells[0].text).toBe(binding.restaurantName.toUpperCase());
   expect(tickets.map(ticket => ({
    items: ticket.changes.map(change => [change.name, change.qty]),
    copies: jobs.filter(job => job.ticketId === ticket.id).map(job => job.copy),

@@ -12,7 +12,6 @@ function Assert-Equal($Actual,$Expected){
 }
 function Test-Path {param($LiteralPath) return $paused}
 function Get-Content {param($LiteralPath,[switch]$Raw,$Encoding) return '{"POS_SETUP_URL":"https://127.0.0.1"}'}
-function Confirm-ArchiveReset {return $approve}
 function Invoke-HubMaintenance($Mode){
  if($Mode -eq 'inspect-removal'){
   if($problem){throw $problem}
@@ -20,6 +19,7 @@ function Invoke-HubMaintenance($Mode){
  }
  $script:releases++
  if($failRelease){throw 'Release failed'}
+ return @{ok=$true;binding=$assignment}
 }
 $approve=$true
 $paused=$false
@@ -32,12 +32,8 @@ $fence='mock'
 Assert-Equal (Complete-RemovalPlan (Get-RemovalPlan)) Clear
 Assert-Equal $releases 0
 $assignment=@{restaurantName='Example';branchName='Test'}
-$approve=$false
-$problem='There are unsynced restaurant records. Pending: 3'
-Assert-Equal (Complete-RemovalPlan (Get-RemovalPlan)) Cancel
-$approve=$true
-foreach($problem in 'There are unsynced restaurant records. Pending: 3','Close all open orders before removing local data.','Close all open shifts before removing local data.'){
- Assert-Equal (Complete-RemovalPlan (Get-RemovalPlan)) Archive
+foreach($problem in 'There are unsynced restaurant records.','Close all open orders','Close all open shifts','Resolve pending payments'){
+ try{Get-RemovalPlan;throw 'Check skipped'}catch{Assert-Equal $_.Exception.Message $problem}
 }
 Assert-Equal $releases 0
 $problem='Database integrity failed'
@@ -47,14 +43,8 @@ $plan=Get-RemovalPlan
 Assert-Equal (Complete-RemovalPlan $plan) Clear
 Assert-Equal $releases 1
 function Get-CloudWarning {return 'DNS unavailable'}
-Assert-Equal (Complete-RemovalPlan (Get-RemovalPlan)) Archive
-Assert-Equal $releases 1
+try{Get-RemovalPlan;throw 'DNS ignored'}catch{Assert-Equal $_.Exception.Message 'DNS unavailable'}
 $failRelease=$true
-$approve=$false
-Assert-Equal (Complete-RemovalPlan $plan) Cancel
-$approve=$true
-Assert-Equal (Complete-RemovalPlan $plan) Archive
-$paused=$true
 try{Complete-RemovalPlan $plan;throw 'Uncertain release ignored'}catch{Assert-Equal $_.Exception.Message 'Release failed'}
 $problem='There are unsynced restaurant records.'
 try{Get-RemovalPlan;throw 'Paused counter ignored'}catch{Assert-Equal $_.Exception.Message $problem}

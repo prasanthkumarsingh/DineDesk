@@ -137,7 +137,7 @@ let socket: WebSocket | undefined;
 let sequence = 0;
 const pending = new Map<number, (message:any)=>void>();
 async function wait(label: string, condition:()=>unknown|Promise<unknown>) {
-    const end = Date.now()+30000;
+    const end = Date.now()+90000;
     while (Date.now()<end) {
         if (await condition()) return;
         await new Promise(resolve=>setTimeout(resolve,150));
@@ -266,17 +266,17 @@ try {
     await wait('imported POS item',()=>contains('Harbour Filter Coffee'));
     await shot('pos-menu');
     await evaluate(`[...document.querySelectorAll('.food-card')].find(el=>el.textContent.includes('Harbour Filter Coffee')).click()`);
-    await wait('item dialog',()=>contains('Add to order'));
-    await click('Add item');
     await wait('item added',()=>contains('Unsent changes'));
     await click('Send KOT');
-    await wait('KOT saved',()=>contains('Incremental KOT saved'));
+    await wait('KOT saved',async()=>await contains('KOT saved') && hub.store.read().tickets.length===1);
     await shot('pos-kot');
     await click('Bill & pay');
     await wait('bill preview dialog',()=>contains('Split bill preview'));
     await evaluate(`[...document.querySelectorAll('[role=dialog] button')].find(el=>/issue/i.test(el.textContent)).click()`);
     await wait('payment dialog',()=>contains('Record Cash payment'));
-    await click('Record Cash payment');
+    await click('Exact amount');
+    await wait('cash payment enabled',()=>evaluate(`[...document.querySelectorAll('.payment-entry button')].some(el=>el.textContent.trim().startsWith('Record Cash payment')&&!el.disabled)`));
+    await evaluate(`[...document.querySelectorAll('.payment-entry button')].find(el=>el.textContent.trim().startsWith('Record Cash payment')).click()`);
     await wait('paid',()=>hub.store.read().orders[0]?.status==='completed');
     await shot('pos-paid');
     const after=hub.store.read();

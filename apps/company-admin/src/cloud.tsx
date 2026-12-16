@@ -1,3 +1,5 @@
+import {ActivationManagement} from './ActivationManagement';
+import { cloudMessage } from './cloud-network';
 import {FloorTables} from './FloorTables';
 import {StaffPermissions, type OwnerSection} from './StaffPermissions';
 import {OwnerSales} from './OwnerSales';
@@ -15,10 +17,12 @@ import { validateRecoverySession } from './recovery';
 import './cloud.css';
 
 const { VITE_SUPABASE_URL: url, VITE_SUPABASE_PUBLISHABLE_KEY: key } = import.meta.env;
+const ownerOrigin = import.meta.env.VITE_OWNER_ORIGIN || window.location.origin;
+const recoveryTitle = import.meta.env.MODE === 'owner' ? 'Owner Portal' : 'Company Admin';
 const recoveryPath = '/reset-password';
 const ownerConfirmationPath = '/owner';
 const pendingInvitationKey = 'dinedesk-owner-confirmation-invitation';
-const ownerEntry = window.location.pathname === ownerConfirmationPath ? new URL(window.location.href) : null;
+const ownerEntry = import.meta.env.MODE !== 'admin' && window.location.pathname === ownerConfirmationPath ? new URL(window.location.href) : null;
 const ownerCallback = ownerEntry && (ownerEntry.searchParams.has('code') || ownerEntry.searchParams.has('error')
     || new URLSearchParams(ownerEntry.hash.slice(1)).has('error')) ? ownerEntry : null;
 export const isRecoveryPage = window.location.pathname === recoveryPath;
@@ -27,7 +31,7 @@ const supabase = url && key ? createClient(url, key, {
 }) : null;
 
 if (ownerEntry) {
-    const invitation = ownerCallback ? localStorage.getItem(pendingInvitationKey) : null;
+    const invitation = ownerCallback ? localStorage.getItem(pendingInvitationKey) : ownerEntry.searchParams.get('invite');
     const search = invitation ? '?' + new URLSearchParams({ invite: invitation }) : '';
     window.history.replaceState(window.history.state, '', '/#/owner' + search);
 }
@@ -62,7 +66,7 @@ function Form({ label, children, submit }: {
             {children}
             <button className="primary" type="submit">{mutation.isPending ? 'Working…' : label}</button>
         </fieldset>
-        {mutation.isError && <p className="error-box" role="alert">{mutation.error.message}</p>}
+        {mutation.isError && <p className="error-box" role="alert">{cloudMessage(mutation.error)}</p>}
     </form>;
 }
 
@@ -82,7 +86,7 @@ function useCloudSession(owner = false) {
     }, [client]);
     const signOut = useMutation({ mutationFn: async () => {
         const { error } = await supabase!.auth.signOut(owner ? { scope: 'local' } : undefined);
-        if (error) throw error;
+        if (error) throw new Error('Sign-out failed. ' + cloudMessage(error));
     } });
     return { session, signOut };
 }
@@ -141,7 +145,7 @@ function SignIn({ owner, onSubmit }: { owner: boolean; onSubmit?: () => void }) 
                 <label>Password <input name="password" type="password" required minLength={registration ? 8 : undefined}
                     autoComplete={registration ? 'new-password' : 'current-password'}/></label>
             </Form>
-            {!owner && <button type="button" onClick={() => setForgot(true)}>Forgot password</button>}
+            <button type="button" onClick={() => setForgot(true)}>Forgot password</button>
             {notice && <p role="status">{notice}</p>}
             {owner && params.has('invite') && <button type="button" onClick={() => setRegistration(!registration)}>
                 {registration ? 'Use an existing account' : 'Create an owner account'}
@@ -201,14 +205,14 @@ export function RecoveryPage() {
         setSaved(true);
     }
 
-    const back = <a href="/">Back to Company Admin</a>;
+    const back = <a href="/">Back to {recoveryTitle}</a>;
     return <main className="cloud-main">
         <div className="page-heading"><h1>Reset password</h1></div>
         {!supabase ? <p role="alert">Supabase setup is required. {back}</p>
             : request ? <ResetRequest back={back}/>
-            : <Section title="Company Admin">
+            : <Section title={recoveryTitle}>
                 <div className="padded">
-                    {saved ? <><p role="status">Your password has been updated.</p><a href="/">Continue to Company Admin</a></>
+                    {saved ? <><p role="status">Your password has been updated.</p><a href="/">Continue to {recoveryTitle}</a></>
                         : userId === undefined ? <p role="status">Checking recovery link…</p>
                         : !userId ? <>
                             <p role="alert">This recovery link is expired, invalid, or was opened in a different browser profile.</p>
@@ -317,7 +321,7 @@ export function OwnerPortal() {
                         : <p role="alert">This invitation is no longer available.</p>}
                 </div></Section> : <>
                     {restaurants.isPending && <p role="status">Loading restaurants…</p>}
-                    {restaurants.isError && <div className="error-box" role="alert">Unable to load your restaurants.{' '}
+                    {restaurants.isError && <div className="error-box" role="alert">Unable to load your restaurants. {cloudMessage(restaurants.error)}{' '}
                         <button onClick={() => void restaurants.refetch()}>Retry</button></div>}
                     {restaurants.isSuccess && !restaurants.data.length && <p>No restaurants are assigned to this account.</p>}
                     {restaurants.data && restaurants.data.length>1 && !selectedRestaurant && <label>Choose a restaurant <select value="" onChange={event=>navigate(ownerPath(event.target.value,current))}><option value="">Select a restaurant</option>{restaurants.data.map(row=><option key={row.id} value={row.id}>{row.name} / {row.restaurant_code}</option>)}</select></label>}
@@ -375,7 +379,7 @@ function CompanyWorkspace({userId, email, signOut, signOutError}: {userId: strin
     if (staff.isSuccess && !staff.isError) return <CompanyOperations userId={userId} email={email} signOut={signOut} signOutError={signOutError}/>;
     return <main className="cloud-main">
         <h1>Company Admin</h1><RequestState query={staff} label="company access"/>
-        <Link to="/owner">Open Owner Portal</Link> <button onClick={signOut}>Sign out</button>
+        <a href={ownerOrigin + '/#/owner'}>Open Owner Portal</a> <button onClick={signOut}>Sign out</button>
         {signOutError && <p className="error-box" role="alert">{signOutError}</p>}
     </main>;
 }
@@ -566,7 +570,7 @@ function RestaurantAccess({userId, restaurant, section, refresh}: {
                 </table></div>
                 {activeBranch && <SetupCode key={activeBranch.id} restaurant={restaurant}
                     branch={activeBranch} status={readStatus(activeBranch.id)} close={() => setManaged(undefined)}
-                    refresh={branches.refetch}/>}
+                    refresh={async () => Promise.all([branches.refetch(),refresh()])}/>}
             </div>
         </Section>
         <Section title="Floor & Tables"><div className="padded"><FloorTables db={supabase!} restaurant={restaurant} support/></div></Section>
@@ -605,7 +609,7 @@ function SetupCode({restaurant, branch, status, close, refresh}: {
     return <section className="notice cloud-setup" aria-label="Branch POS setup">
         <h3>{restaurant.name} / {branch.name}</h3>
         {!status ? <p>Unable to load status</p> : status.status === 'Activated'
-            ? <p>Activated. Contact DineDesk for assisted replacement of the primary PC.</p>
+            ? null
             : <>
                 {liveCode && <><p>Code expires {displayDate(issued.expiresAt)}.</p>
                     <CopyValue key={issued.code} value={issued.code} label="POS setup code"/></>}
@@ -618,6 +622,7 @@ function SetupCode({restaurant, branch, status, close, refresh}: {
                         onClick={() => mutation.mutate('revoke')}>Revoke setup code</button>}
                 </div>
             </>}
+        <ActivationManagement restaurant={restaurant.id} branch={branch.id} active={status?.status==='Activated'} rpc={companyRpc} refresh={refresh}/>
         {mutation.isError && <p className="error-box" role="alert">{mutation.error.message}</p>}
         <button disabled={mutation.isPending} onClick={close}>Close POS setup</button>
     </section>;
@@ -631,7 +636,7 @@ function InviteOwner({restaurantId, refresh}: {restaurantId: string; refresh: ()
             const token = await companyRpc<string>('company_invite_owner', {
                 target_restaurant: restaurantId, owner_email: data.get('email'),
             });
-            const link = new URL(window.location.href);
+            const link = new URL(ownerOrigin);
             link.search = '';
             link.hash = '/owner?invite=' + encodeURIComponent(token);
             setInvitation(link.href);

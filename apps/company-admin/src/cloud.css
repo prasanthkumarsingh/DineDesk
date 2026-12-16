@@ -116,3 +116,14 @@
 .floor-action-form .floor-support-approval input { width: auto; }
 
 .floor-remove-action { margin-top: 1.25rem; padding-top: 1rem; border-top: 1px solid #d9e2de; }
+
+.pos-device dl {display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:16px}
+.pos-device dt {font-size:.82rem;color:#475569}
+.pos-device dd {margin:4px 0;font-weight:600;overflow-wrap:anywhere}
+.pos-device fieldset {border:0;padding:0;min-width:0}
+.pos-device label {display:block;margin:12px 0}
+.pos-device input[type=text] {display:block;width:100%;margin-top:6px}
+.pos-device input[type=radio],.pos-device input[type=checkbox] {width:auto;height:auto;min-height:0}
+.pos-risk {background:#fff1e7;color:#862e12;border-left:4px solid #c2410c;padding:14px}
+.pos-history {margin:16px 0;max-height:320px;overflow:auto;overflow-wrap:anywhere}
+.pos-history summary {cursor:pointer;font-weight:600}

@@ -106,14 +106,14 @@ function BranchWorkspace({db,branch,label,section,restaurant,ownerId}:{db:Supaba
  useEffect(()=>{if(section==='activity')void loadActivity().catch(e=>setAuditError(e instanceof Error?e.message:String(e)));},[section,branch]);
  useEffect(()=>{if(editing){editor.current?.focus();editor.current?.scrollIntoView({block:'nearest'});}},[editing?.id]);
  useEffect(()=>{void run(load);},[branch]);
- async function save(next:Person[],configuration=business){const {error}=await db.rpc('owner_save_branch_policy',{target_branch:branch,expected_version:version,new_policy:{staff:next,...(configuration?{business:configuration}:{})}});if(error)throw Error(error.message);setEditing(undefined);setPin('');setMessage(active?'Saved. Waiting for the branch to apply the changes.':'Saved as a draft. Adopt the policy when your staff are ready.');await load();}
+ async function save(next:Person[],configuration=business){const {error}=await db.rpc('owner_save_branch_policy',{target_branch:branch,expected_version:version,new_policy:{staff:next,...(configuration?{business:configuration}:{})}});if(error)throw Error(error.message);setEditing(undefined);setPin('');setMessage(active?'Changes saved.':'Draft saved. Review the roles below and adopt the policy to send staff accounts to the POS.');await load();}
  async function saveAssignments(next:Person[]){
   const result=await db.rpc('owner_save_staff_assignments',{
    target_restaurant:restaurant.id,changes:[{branch,version,staff:next}],
   });
   if(result.error)throw Error(result.error.message);
   setEditing(undefined);setPin('');setScope(undefined);
-  setMessage(active?'Saved. Waiting for the branch to apply the changes.':'Saved as a draft. Adopt the policy when your staff are ready.');
+  setMessage(active?'Changes saved.':'Draft saved. Review the roles below and adopt the policy to send staff accounts to the POS.');
   await load();
  }
  async function submit(){
@@ -141,7 +141,7 @@ function BranchWorkspace({db,branch,label,section,restaurant,ownerId}:{db:Supaba
   await saveAssignments([...staff.filter(row=>row.id!==person.id),person]);
  }
  const existing=staff.some(person=>person.id===editing?.id);
- const status=version?(!active?'Draft':applied===(remoteVersion||version)?'Applied':'Waiting for branch'):'No staff policy yet';
+ const status=version?(!active?'Draft':applied===(remoteVersion||version)?'Applied on POS':'Waiting for POS'):'No staff policy yet';
  return <>
  <div className="owner-feedback" aria-live="polite">{error&&<p className="error-box" role="alert">{error}</p>}{message&&<p className="owner-notice" role="status">{message}</p>}</div>
  <section className="owner-card" hidden={section!=='staff'}>
@@ -152,8 +152,10 @@ function BranchWorkspace({db,branch,label,section,restaurant,ownerId}:{db:Supaba
   {ownerId&&loadedBranch===branch&&<button disabled={busy} onClick={()=>{const id='pos-owner:'+ownerId;setScope(undefined);setPin('');setEditing(staff.find(person=>person.id===id)||{id,name:'',role:'Cashier',active:true,permissions:roleTemplate('Cashier')});}}>Set up my personal POS PIN</button>}
   <h2>{label}</h2>
   <div className="owner-policy"><strong>{busy&&loadedBranch!==branch?'Loading policy...':loadedBranch!==branch?'Policy unavailable':status}</strong>{deliveryError&&<p>{deliveryError}</p>}<p>Last policy contact: {contact?new Date(contact).toLocaleString():'No contact recorded'}</p>
-  {!active&&version>0&&<button disabled={busy} onClick={()=>void run(async()=>{const {error}=await db.rpc('owner_activate_staff_policy',{target_branch:branch,expected_version:version});if(error)throw Error(error.message);await load();setMessage('Policy adopted. Waiting for branch acknowledgement.');})}>Adopt reviewed owner policy at this branch</button>}</div>
-  <div className="cloud-table-wrap"><table><thead><tr><th>Staff name</th><th>Role</th><th>Status</th><th>Actions</th></tr></thead><tbody>{staff.map(p=><tr key={p.id}><td>{p.name}</td><td>{p.role}</td><td>{p.assigned===false?'Removed from branch':p.active?'Active':'Disabled'}</td><td><div className="owner-actions"><button disabled={busy||(p.id.startsWith('pos-owner:')&&p.id!=='pos-owner:'+ownerId)} onClick={()=>{setError('');setEditing(structuredClone(p));setPin('');}}>Edit / reset PIN</button>{!p.active&&(!p.id.startsWith('pos-owner:')||p.id==='pos-owner:'+ownerId)&&<button disabled={busy} onClick={()=>void run(()=>save(staff.map(s=>s.id===p.id?{...s,assigned:true,active:true}:s)))}>{p.assigned===false?'Restore branch access':'Enable at this branch'}</button>}
+  {loadedBranch===branch&&!active&&version>0&&<>
+   <p>These accounts are still drafts. Review the staff and permissions below. Adopting this policy replaces existing branch sign-in rules and sends the accounts to the POS.</p>
+   <button className="primary" disabled={busy||remoteVersion>version} onClick={()=>void run(async()=>{const {error}=await db.rpc('owner_activate_staff_policy',{target_branch:branch,expected_version:version});if(error)throw Error(error.message);await load();setMessage('Policy adopted.');})}>Adopt reviewed owner policy at this branch</button>{remoteVersion>version&&<p>Refresh to review the latest changes before adopting.</p>}</>}</div>
+  <div className="cloud-table-wrap"><table><thead><tr><th>Staff name</th><th>Role</th><th>Status</th><th>Actions</th></tr></thead><tbody>{staff.map(p=><tr key={p.id}><td>{p.name}</td><td>{p.role}</td><td>{p.assigned===false?'Removed from branch':p.active?(!active?'Draft - not sent to POS':remoteVersion>version?'Refresh to view changes':applied===version?'Active':'Pending POS sync'):'Disabled'}</td><td><div className="owner-actions"><button disabled={busy||(p.id.startsWith('pos-owner:')&&p.id!=='pos-owner:'+ownerId)} onClick={()=>{setError('');setEditing(structuredClone(p));setPin('');}}>Edit / reset PIN</button>{!p.active&&(!p.id.startsWith('pos-owner:')||p.id==='pos-owner:'+ownerId)&&<button disabled={busy} onClick={()=>void run(()=>save(staff.map(s=>s.id===p.id?{...s,assigned:true,active:true}:s)))}>{p.assigned===false?'Restore branch access':'Enable at this branch'}</button>}
  {p.assigned!==false&&<button disabled={busy} onClick={()=>setScope({person:p,action:'remove'})}>Remove from branch</button>}
  <button disabled={busy||!p.active} onClick={()=>setScope({person:p,action:'disable'})}>Disable at this branch</button></div></td></tr>)}</tbody></table></div>
  {loadedBranch===branch&&!staff.length&&<p className="owner-empty">No staff accounts yet. Add a cashier with a personal PIN to get started.</p>}

@@ -41,3 +41,48 @@ describe('restaurant domain transactions',()=>{
  it('cash expected includes refunds and drawer movements, excludes non-cash and locks closed declaration',()=>{const x=bill(),i=x.state.invoices[0];x.exec('pay',{invoiceId:i.id,method:'Cash',amount:10000});x.exec('pay',{invoiceId:i.id,method:'UPI',amount:19925,reference:'U1'});const payment=x.state.invoices[0].payments[0];x.exec('refund',{invoiceId:i.id,paymentId:payment.id,amount:1000,reason:'Returned item'});x.exec('cash',{kind:'paid-in',amount:5000,reason:'Float top up'});x.exec('cash',{kind:'paid-out',amount:2000,reason:'Supplies'});x.exec('cash',{kind:'drop',amount:3000,reason:'Safe'});expect(expectedCash(x.state,x.state.shifts[0])).toBe(209000);x.exec('shiftClose',{denominations:{'500':4,'50':1,'20':2}});expect(x.state.shifts[0]).toMatchObject({expected:209000,counted:209000,variance:0,sync:'queued'});expect(()=>x.exec('cash',{kind:'paid-in',amount:1,reason:'Late edit'})).toThrow('Open shift');});
  it('rejects stale revisions, invalid integers and conserves rounding over many splits',()=>{const x=setup();expect(()=>applyCommand(x.state,{id:randomUUID(),revision:0,type:'kot',payload:{orderId:x.id}})).toThrow('Revision conflict');expect(()=>x.exec('cash',{kind:'paid-in',amount:1.2,reason:'Invalid'})).toThrow('integer');for(let total=1;total<1000;total++)expect(distribute(total,[1,1,1,1,1,1,1]).reduce((a,b)=>a+b,0)).toBe(total);});
 });
+
+it('separates the tip from sales and includes it in the cash drawer and receipt',async()=>{
+ const x=bill(),{id:invoiceId,total}=x.state.invoices[0];
+ const {customerBillText}=await import('../packages/printer-adapters/src/index');
+ x.exec('pay',{invoiceId,method:'Cash',amount:total,received:total+500,tip:500});
+ const invoice=x.state.invoices[0];
+ expect(paid(invoice)).toBe(total);
+ expect(invoice.payments[0]).toMatchObject({tip:500,change:0,amount:total});
+ expect(expectedCash(x.state,x.state.shifts[0])).toBe(200000+total+500);
+ expect(customerBillText(invoice,x.state)).toContain('Paid including tip');
+ expect(x.state.orders[0].status).toBe('completed');
+});
+it('leaves a short payment open and treats extra cash as change without an explicit tip',()=>{
+ const x=bill(),{id:invoiceId,total}=x.state.invoices[0];
+ x.exec('pay',{invoiceId,method:'Cash',amount:total-500});
+ expect(x.state.orders[0].status).toBe('open');
+ expect(total-paid(x.state.invoices[0])).toBe(500);
+ x.exec('pay',{invoiceId,method:'Cash',amount:500,received:1000});
+ expect(x.state.invoices[0].payments[1].change).toBe(500);
+ expect(expectedCash(x.state,x.state.shifts[0])).toBe(200000+total);
+});
+it('rejects tips on partial, unconfirmed and underfunded payments',()=>{
+ const x=bill(),{id:invoiceId,total}=x.state.invoices[0];
+ const p={invoiceId,method:'Cash',amount:total,tip:100,received:total+100};
+ expect(()=>x.exec('pay',{...p,amount:total-1})).toThrow();
+ expect(()=>x.exec('pay',{...p,received:total})).toThrow();
+ expect(()=>x.exec('pay',{...p,method:'UPI',reference:'test',status:'pending'})).toThrow();
+ x.exec('pay',{...p,method:'UPI',reference:'test'});
+ expect(x.state.invoices[0].payments[0].tip).toBe(100);
+});
+it('closes an underpaid bill with a separate settlement discount and no extra cash',async()=>{
+ const x=bill(),{id:invoiceId,total,orderId}=x.state.invoices[0];
+ const p={invoiceId,orderId,method:'Cash',amount:total-500,received:total-500,settlementDiscount:500};
+ expect(()=>x.exec('pay',{...p,settlementDiscount:499})).toThrow();
+ x.exec('pay',p);
+ const i=x.state.invoices[0];
+ expect(i.total).toBe(total);
+ expect(paid(i)).toBe(total-500);
+ expect(i.credits?.[0]).toMatchObject({net:500,settlementDiscount:true});
+ expect(x.state.orders[0].status).toBe('completed');
+ expect(expectedCash(x.state,x.state.shifts[0])).toBe(200000+total-500);
+ expect(()=>x.exec('pay',{invoiceId,method:'Cash',amount:500})).toThrow();
+ const {customerBillText}=await import('../packages/printer-adapters/src/index');
+ expect(customerBillText(i,x.state)).toContain('Settlement discount');
+});

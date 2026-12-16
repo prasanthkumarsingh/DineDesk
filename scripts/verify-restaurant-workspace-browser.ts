@@ -208,8 +208,10 @@ try{
  await wait('wrong PIN rejection',()=>text('Incorrect staff PIN'));
  await field('input[type="password"]','7461');await click('Sign in');
  await wait('correct PIN and empty floor',()=>text(legacy?'T01':'This branch has no floor tables yet.'));
+ await evaluate('document.querySelector("[aria-controls=workspace-menu]").click()');
  await wait('signed in operator displayed',async()=>await text('Kumar')&&await text('Manager')&&await text('Lock / Switch user'));
  await shot('signed-in-operator.png');
+ await evaluate('document.querySelector("#workspace-menu").close()');
  });
  if(settingsOnly){
   await onPOS(async()=>{

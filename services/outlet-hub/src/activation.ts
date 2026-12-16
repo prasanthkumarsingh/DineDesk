@@ -68,7 +68,7 @@ export function registerActivation(app: FastifyInstance, store: SQLiteStore, opt
   if (existing?.binding) {
    const verified = sealedBindingSchema
     .parse(JSON.parse(options.protect(existing.binding, true)));
-   trustedBinding = bindingSchema.parse(verified);store.policy.bindScope(trustedBinding);store.delivery.confirm(trustedBinding);
+   trustedBinding = bindingSchema.parse(verified);store.policy.bindScope(trustedBinding);store.delivery.confirm(trustedBinding);store.restoreRestaurantName(trustedBinding);
   } else if (existing?.pending) {
    confirmation.parse(JSON.parse(options.protect(existing.pending, true)));
   }
@@ -158,7 +158,12 @@ export function registerActivation(app: FastifyInstance, store: SQLiteStore, opt
    if (!binding.success || binding.data.branchId !== attempt.branchId || binding.data.restaurantId !== attempt.restaurantId) {
     throw new Error('POS setup service returned an unexpected binding. Contact DineDesk.');
    }
-   store.bindActivatedBranch(binding.data, options.protect(JSON.stringify({...binding.data, deviceSecret: attempt.deviceSecret})));
+   // Continue branch-wide reporting versions without importing cloud sales into the operational database.
+   const {heads} = z.object({heads: z.array(z.object({
+    kind: z.enum(['configuration','staff','printing']), id: z.string(), version: z.number().int().positive(),
+    hash: hex, body: z.record(z.string(), z.unknown()),
+   })).max(3).default([])}).parse(result.data);
+   store.bindActivatedBranch(binding.data, options.protect(JSON.stringify({...binding.data, deviceSecret: attempt.deviceSecret})), heads);
    store.delivery.confirm(binding.data);
    trustedBinding = binding.data;
    return status();

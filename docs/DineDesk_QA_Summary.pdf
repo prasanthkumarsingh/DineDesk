@@ -1,0 +1,162 @@
+%PDF-1.4
+1 0 obj
+<< /Type /Catalog /Pages 2 0 R >>
+endobj
+2 0 obj
+<< /Type /Pages /Kids [5 0 R 7 0 R] /Count 2 >>
+endobj
+3 0 obj
+<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>
+endobj
+4 0 obj
+<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold >>
+endobj
+5 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /Font << /F1 3 0 R /F2 4 0 R >> >> /Contents 6 0 R >>
+endobj
+6 0 obj
+<< /Length 4901 >>
+stream
+0.06 0.19 0.26 rg 0 713 595 129 re f
+0.06 0.69 0.59 rg 0 708 595 5 re f
+0.53 0.92 0.85 rg BT /F2 11 Tf 42 795 Td (DINEDESK    /    RELEASE QUALITY     +     16 DEC 2026) Tj ET
+1 1 1 rg BT /F2 26 Tf 42 746 Td (Production decision) Tj ET
+0.09 0.21 0.27 rg BT /F1 9 Tf 42 29 Td (DineDesk POS     /     Business QA     /     Source 0.2.34     /     Unpacked 0.2.22) Tj ET
+0.09 0.21 0.27 rg BT /F2 9 Tf 520 29 Td (1 / 2) Tj ET
+0.72 0.21 0.13 rg BT /F2 23 Tf 42 664 Td (NOT READY) Tj ET
+0.09 0.21 0.27 rg BT /F2 15 Tf 42 634 Td (240 passed    /    0 failed    /    20 blocked    /    3 feature gaps) Tj ET
+0.09 0.21 0.27 rg BT /F1 11 Tf 42 608 Td (194 Vitest cases, 10 SQL suites and 36 further checks. Retries counted once.) Tj ET
+0.09 0.21 0.27 rg BT /F1 11 Tf 42 589 Td (Native Android and physical printing have no verified passes.) Tj ET
+0.09 0.21 0.27 rg BT /F2 12 Tf 42 545 Td (Area) Tj ET
+0.09 0.21 0.27 rg BT /F2 10 Tf 309 545 Td (Pass) Tj ET
+0.09 0.21 0.27 rg BT /F2 10 Tf 371 545 Td (Fail) Tj ET
+0.09 0.21 0.27 rg BT /F2 10 Tf 433 545 Td (Blocked) Tj ET
+0.09 0.21 0.27 rg BT /F2 10 Tf 495 545 Td (Gaps) Tj ET
+0.92 0.96 0.96 rg 36 512 522 23 re f
+0.09 0.21 0.27 rg BT /F1 11 Tf 42 519 Td (Windows POS) Tj ET
+0.09 0.21 0.27 rg BT /F2 11 Tf 310 519 Td (56) Tj ET
+0.09 0.21 0.27 rg BT /F2 11 Tf 372 519 Td (0) Tj ET
+0.09 0.21 0.27 rg BT /F2 11 Tf 434 519 Td (4) Tj ET
+0.09 0.21 0.27 rg BT /F2 11 Tf 496 519 Td (0) Tj ET
+0.09 0.21 0.27 rg BT /F1 11 Tf 42 495 Td (Company Admin) Tj ET
+0.09 0.21 0.27 rg BT /F2 11 Tf 310 495 Td (38) Tj ET
+0.09 0.21 0.27 rg BT /F2 11 Tf 372 495 Td (0) Tj ET
+0.09 0.21 0.27 rg BT /F2 11 Tf 434 495 Td (2) Tj ET
+0.09 0.21 0.27 rg BT /F2 11 Tf 496 495 Td (2) Tj ET
+0.92 0.96 0.96 rg 36 464 522 23 re f
+0.09 0.21 0.27 rg BT /F1 11 Tf 42 471 Td (Owner Portal) Tj ET
+0.09 0.21 0.27 rg BT /F2 11 Tf 310 471 Td (13) Tj ET
+0.09 0.21 0.27 rg BT /F2 11 Tf 372 471 Td (0) Tj ET
+0.09 0.21 0.27 rg BT /F2 11 Tf 434 471 Td (2) Tj ET
+0.09 0.21 0.27 rg BT /F2 11 Tf 496 471 Td (1) Tj ET
+0.09 0.21 0.27 rg BT /F1 11 Tf 42 447 Td (Android Waiter) Tj ET
+0.09 0.21 0.27 rg BT /F2 11 Tf 310 447 Td (18) Tj ET
+0.09 0.21 0.27 rg BT /F2 11 Tf 372 447 Td (0) Tj ET
+0.09 0.21 0.27 rg BT /F2 11 Tf 434 447 Td (3) Tj ET
+0.09 0.21 0.27 rg BT /F2 11 Tf 496 447 Td (0) Tj ET
+0.92 0.96 0.96 rg 36 416 522 23 re f
+0.09 0.21 0.27 rg BT /F1 11 Tf 42 423 Td (Database and migrations) Tj ET
+0.09 0.21 0.27 rg BT /F2 11 Tf 310 423 Td (23) Tj ET
+0.09 0.21 0.27 rg BT /F2 11 Tf 372 423 Td (0) Tj ET
+0.09 0.21 0.27 rg BT /F2 11 Tf 434 423 Td (2) Tj ET
+0.09 0.21 0.27 rg BT /F2 11 Tf 496 423 Td (0) Tj ET
+0.09 0.21 0.27 rg BT /F1 11 Tf 42 399 Td (Offline synchronization) Tj ET
+0.09 0.21 0.27 rg BT /F2 11 Tf 310 399 Td (17) Tj ET
+0.09 0.21 0.27 rg BT /F2 11 Tf 372 399 Td (0) Tj ET
+0.09 0.21 0.27 rg BT /F2 11 Tf 434 399 Td (2) Tj ET
+0.09 0.21 0.27 rg BT /F2 11 Tf 496 399 Td (0) Tj ET
+0.92 0.96 0.96 rg 36 368 522 23 re f
+0.09 0.21 0.27 rg BT /F1 11 Tf 42 375 Td (Financial reconciliation) Tj ET
+0.09 0.21 0.27 rg BT /F2 11 Tf 310 375 Td (25) Tj ET
+0.09 0.21 0.27 rg BT /F2 11 Tf 372 375 Td (0) Tj ET
+0.09 0.21 0.27 rg BT /F2 11 Tf 434 375 Td (0) Tj ET
+0.09 0.21 0.27 rg BT /F2 11 Tf 496 375 Td (0) Tj ET
+0.09 0.21 0.27 rg BT /F1 11 Tf 42 351 Td (KDS and printing) Tj ET
+0.09 0.21 0.27 rg BT /F2 11 Tf 310 351 Td (19) Tj ET
+0.09 0.21 0.27 rg BT /F2 11 Tf 372 351 Td (0) Tj ET
+0.09 0.21 0.27 rg BT /F2 11 Tf 434 351 Td (1) Tj ET
+0.09 0.21 0.27 rg BT /F2 11 Tf 496 351 Td (0) Tj ET
+0.92 0.96 0.96 rg 36 320 522 23 re f
+0.09 0.21 0.27 rg BT /F1 11 Tf 42 327 Td (Permissions and audit) Tj ET
+0.09 0.21 0.27 rg BT /F2 11 Tf 310 327 Td (20) Tj ET
+0.09 0.21 0.27 rg BT /F2 11 Tf 372 327 Td (0) Tj ET
+0.09 0.21 0.27 rg BT /F2 11 Tf 434 327 Td (1) Tj ET
+0.09 0.21 0.27 rg BT /F2 11 Tf 496 327 Td (0) Tj ET
+0.09 0.21 0.27 rg BT /F1 11 Tf 42 303 Td (Installation and removal) Tj ET
+0.09 0.21 0.27 rg BT /F2 11 Tf 310 303 Td (11) Tj ET
+0.09 0.21 0.27 rg BT /F2 11 Tf 372 303 Td (0) Tj ET
+0.09 0.21 0.27 rg BT /F2 11 Tf 434 303 Td (3) Tj ET
+0.09 0.21 0.27 rg BT /F2 11 Tf 496 303 Td (0) Tj ET
+0.09 0.21 0.27 rg BT /F2 16 Tf 42 253 Td (Release gates) Tj ET
+0.09 0.21 0.27 rg BT /F1 11 Tf 42 224 Td (Verify native waiter order, offline recovery and revocation on a stable device.) Tj ET
+0.09 0.21 0.27 rg BT /F1 11 Tf 42 200 Td (Exercise the current installer in isolation. The 0.2.16 hang remains unexplained.) Tj ET
+0.09 0.21 0.27 rg BT /F1 11 Tf 42 176 Td (Verify printer paper, drawer, hosted login, shift delivery and recovery after power loss.) Tj ET
+0.09 0.21 0.27 rg BT /F1 11 Tf 42 152 Td (The unpacked cashier sale passed. Its legacy availability check timed out.) Tj ET
+0.09 0.21 0.27 rg BT /F1 11 Tf 42 128 Td (Company support access and the two declaration views remain feature gaps.) Tj ET
+0.09 0.21 0.27 rg BT /F2 10 Tf 42 74 Td (Evidence and detailed scope are in the companion report and Excel matrix.) Tj ET
+endstream
+endobj
+7 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /Font << /F1 3 0 R /F2 4 0 R >> >> /Contents 8 0 R >>
+endobj
+8 0 obj
+<< /Length 3237 >>
+stream
+0.06 0.19 0.26 rg 0 713 595 129 re f
+0.06 0.69 0.59 rg 0 708 595 5 re f
+0.53 0.92 0.85 rg BT /F2 11 Tf 42 795 Td (DINEDESK    /    RELEASE QUALITY     +     16 DEC 2026) Tj ET
+1 1 1 rg BT /F2 26 Tf 42 746 Td (Sales and daily close) Tj ET
+0.09 0.21 0.27 rg BT /F1 9 Tf 42 29 Td (DineDesk POS     /     Business QA     /     Source 0.2.34     /     Unpacked 0.2.22) Tj ET
+0.09 0.21 0.27 rg BT /F2 9 Tf 520 29 Td (2 / 2) Tj ET
+0.09 0.21 0.27 rg BT /F2 22 Tf 42 660 Td (INR 437,886.75 collected) Tj ET
+0.09 0.21 0.27 rg BT /F1 11 Tf 42 633 Td (1 May to 31 October 2026     /     184 days     /     1,102 bills     /     122 split bills) Tj ET
+0.09 0.21 0.27 rg BT /F1 11 Tf 42 589 Td (Gross sales) Tj ET
+0.09 0.21 0.27 rg BT /F2 11 Tf 206 589 Td (418,605.00) Tj ET
+0.09 0.21 0.27 rg BT /F1 11 Tf 42 566 Td (Discounts) Tj ET
+0.09 0.21 0.27 rg BT /F2 11 Tf 206 566 Td (1,570.00) Tj ET
+0.09 0.21 0.27 rg BT /F1 11 Tf 42 543 Td (Net sales) Tj ET
+0.09 0.21 0.27 rg BT /F2 11 Tf 206 543 Td (417,035.00) Tj ET
+0.09 0.21 0.27 rg BT /F1 11 Tf 42 520 Td (Tax) Tj ET
+0.09 0.21 0.27 rg BT /F2 11 Tf 206 520 Td (20,851.75) Tj ET
+0.09 0.21 0.27 rg BT /F1 11 Tf 42 497 Td (Cash) Tj ET
+0.09 0.21 0.27 rg BT /F2 11 Tf 206 497 Td (106,527.25) Tj ET
+0.09 0.21 0.27 rg BT /F1 11 Tf 42 474 Td (UPI) Tj ET
+0.09 0.21 0.27 rg BT /F2 11 Tf 206 474 Td (193,830.50) Tj ET
+0.09 0.21 0.27 rg BT /F1 11 Tf 42 451 Td (Card) Tj ET
+0.09 0.21 0.27 rg BT /F2 11 Tf 206 451 Td (137,529.00) Tj ET
+0.09 0.21 0.27 rg BT /F2 13 Tf 338 589 Td (Independent checks) Tj ET
+0.09 0.21 0.27 rg BT /F1 10 Tf 338 564 Td (Every bill matched its lines and) Tj ET
+0.09 0.21 0.27 rg BT /F1 10 Tf 338 545 Td (payments. Both reporting functions) Tj ET
+0.09 0.21 0.27 rg BT /F1 10 Tf 338 526 Td (matched the imported totals.) Tj ET
+0.09 0.21 0.27 rg BT /F1 10 Tf 338 507 Td (The branch workbook reached POS) Tj ET
+0.09 0.21 0.27 rg BT /F1 10 Tf 338 488 Td (and the paired waiter API. A second) Tj ET
+0.09 0.21 0.27 rg BT /F1 10 Tf 338 469 Td (upload left one import record.) Tj ET
+0.09 0.21 0.27 rg BT /F2 16 Tf 42 393 Td (Drawer reconciliation) Tj ET
+0.09 0.21 0.27 rg BT /F1 11 Tf 42 366 Td (Opening 500 + cash sales 200 = 700 expected. Counted 690. Shortage 10.) Tj ET
+0.09 0.21 0.27 rg BT /F1 11 Tf 42 345 Td (UPI 300 and card 400 brought total collections to 900.) Tj ET
+0.09 0.21 0.27 rg BT /F1 11 Tf 42 324 Td (Fixed the missing reviewer identity. The local PostgreSQL exchange retained) Tj ET
+0.09 0.21 0.27 rg BT /F1 11 Tf 42 303 Td (the note, operator, reviewer, denominations, expected, counted and variance.) Tj ET
+0.09 0.21 0.27 rg BT /F1 11 Tf 42 282 Td (Hosted receipt remains unverified. The sales screens omit declaration details.) Tj ET
+0.09 0.21 0.27 rg BT /F2 16 Tf 42 225 Td (Kitchen and performance) Tj ET
+0.09 0.21 0.27 rg BT /F1 11 Tf 42 198 Td (Waiter command replay produced two paired KOTs and one counter bill.) Tj ET
+0.09 0.21 0.27 rg BT /F1 11 Tf 42 177 Td (Tea x 2 appeared on the first ticket and only dosa x 1 on the second.) Tj ET
+0.09 0.21 0.27 rg BT /F1 11 Tf 42 156 Td (10,000 invoice rows took 3.22 to 4.79 seconds to compute in Node.) Tj ET
+0.09 0.21 0.27 rg BT /F1 11 Tf 42 135 Td (Timing excludes the browser, network and concurrent staff activity.) Tj ET
+endstream
+endobj
+xref
+0 9
+0000000000 65535 f 
+0000000009 00000 n 
+0000000058 00000 n 
+0000000121 00000 n 
+0000000191 00000 n 
+0000000266 00000 n 
+0000000402 00000 n 
+0000005354 00000 n 
+0000005490 00000 n 
+trailer
+<< /Root 1 0 R /Size 9 >>
+startxref
+8778
+%%EOF

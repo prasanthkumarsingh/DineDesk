@@ -67,7 +67,22 @@ export class SQLiteStore {
   this.delivery=new BusinessDelivery(this.db,()=>this.read());
   this.transaction(()=>{const s=this.read();s.settings.enabledChannels??=['Dine-in','Takeaway','Home Delivery','Swiggy','Zomato'];s.settings.enabledTenders??=['Cash','UPI','Card','Pluxee'];this.persist(initializeAvailability(s));this.db.prepare('INSERT OR IGNORE INTO schema_migrations VALUES(?,?)').run(2,new Date().toISOString());});this.resumeDue();
  }
- bindActivatedBranch(binding:{restaurantId:string;branchId:string},sealed:string){return this.transaction(()=>{const s=this.read();if(s.orders.length||s.invoices.length||s.menu.length||s.events.length||s.shifts.length)throw Error('Existing restaurant data requires assisted activation review');s.tenantId=binding.restaurantId;s.outletId=binding.branchId;this.persist(s);this.db.prepare('UPDATE staff_credentials SET tenant_id=?,outlet_id=?').run(s.tenantId,s.outletId);this.db.prepare('UPDATE pos_activation SET pending=NULL,binding=? WHERE id=1').run(sealed);this.policy.bindScope(binding);});}
+ restoreRestaurantName(binding:{restaurantId:string;branchId:string;restaurantName:string}){
+  this.transaction(()=>{
+   const s=this.read();
+   if(s.tenantId!==binding.restaurantId||s.outletId!==binding.branchId||!binding.restaurantName.trim())return;
+   if(!s.settings.restaurant.trim()||s.settings.restaurant==='Restaurant (awaiting activation)'){
+    s.settings.restaurant=binding.restaurantName.trim();
+    this.persist(s);
+   }
+  });
+ }
+ bindActivatedBranch(binding:{restaurantId:string;branchId:string;restaurantName?:string},sealed:string,heads:{kind:string;id:string;version:number;hash:string;body:unknown}[]=[]){return this.transaction(()=>{const s=this.read();if(s.orders.length||s.invoices.length||s.menu.length||s.events.length||s.shifts.length)throw Error('Existing restaurant data requires assisted activation review');s.tenantId=binding.restaurantId;s.outletId=binding.branchId;if(binding.restaurantName?.trim())s.settings.restaurant=binding.restaurantName.trim();this.persist(s);this.db.prepare('UPDATE staff_credentials SET tenant_id=?,outlet_id=?').run(s.tenantId,s.outletId);this.db.prepare('UPDATE pos_activation SET pending=NULL,binding=? WHERE id=1').run(sealed);this.policy.bindScope(binding);
+  for(const head of heads){
+   this.db.prepare('INSERT INTO business_heads(kind,id,version,hash,body) VALUES(?,?,?,?,?)')
+    .run(head.kind,head.id,head.version,head.hash,JSON.stringify(head.body));
+  }
+ });}
  floorVersion(){return Number(this.db.prepare('SELECT version FROM floor_delivery WHERE id=1').get()?.version||0);}
  applyFloor(version:number,tables:NonNullable<z.infer<typeof businessSchema>['tables']>){
   return this.transaction(()=>{
@@ -157,7 +172,7 @@ export class SQLiteStore {
    intervening.every((event,index)=>event.type==='print'&&event.revision===command.revision+index+1);
   const effectiveCommand=canIgnorePrintUpdates?{...command,revision:current.revision}:command;
   let next=applyCommand(current,effectiveCommand,actor);
-  if(this.policy.snapshot()&&command.type==='edit'&&this.policy.action(command,current)==='cancel-sent'){const order=next.orders.find(o=>o.id===command.payload.orderId)!;const saved=order.lines;order.lines=saved.filter(l=>l.id===command.payload.lineId);next=applyCommand(next,{id:randomUUID(),revision:next.revision,type:'kot',payload:{orderId:command.payload.orderId}},actor);const adjusted=next.orders.find(o=>o.id===order.id)!;adjusted.lines=saved.map(l=>adjusted.lines.find(x=>x.id===l.id)||l);}
+  if(this.policy.snapshot()&&command.type==='edit'&&!(command.payload.deferKot===true&&typeof command.payload.qty==='number'&&command.payload.note===undefined&&command.payload.modifier===undefined)&&this.policy.action(command,current)==='cancel-sent'){const order=next.orders.find(o=>o.id===command.payload.orderId)!;const saved=order.lines;order.lines=saved.filter(l=>l.id===command.payload.lineId);next=applyCommand(next,{id:randomUUID(),revision:next.revision,type:'kot',payload:{orderId:command.payload.orderId}},actor);const adjusted=next.orders.find(o=>o.id===order.id)!;adjusted.lines=saved.map(l=>adjusted.lines.find(x=>x.id===l.id)||l);}
   this.persist(next);
   const action=this.policy.action(command,current);
   const approval=command.payload.approvalId?this.policy.list('staff_approvals').find(a=>a.id===command.payload.approvalId):undefined;
@@ -247,6 +262,6 @@ function auditValues(s:State,command:Command){
  if(job)return {status:job.status,reprints:job.reprints};
  if(['cash','shiftOpen','shiftClose','review'].includes(command.type)){
   const shift=s.shifts.find(sh=>sh.id===p.shiftId)||s.shifts.at(-1);
-  if(shift)return {id:shift.id,opening:shift.opening,expected:shift.expected,counted:shift.counted,closed:shift.closed};
+  if(shift)return {id:shift.id,opening:shift.opening,expected:shift.expected,counted:shift.counted,variance:shift.variance,closed:shift.closed,review:shift.review,reviewedBy:shift.reviewedBy,reviewedAt:shift.reviewedAt};
  }
 }

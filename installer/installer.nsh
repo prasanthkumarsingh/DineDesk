@@ -35,7 +35,7 @@
    Pop $0
    ${NSD_CreateRadioButton} 0 66u 100% 12u "Remove local data"
    Pop $DineDeskRemoveRadio
-   ${NSD_CreateLabel} 12u 80u 94% 48u "Uninstall the app and clear this PC's DineDesk data and activation. The next installation starts at Enter setup code. Cloud records and sales history are kept."
+   ${NSD_CreateLabel} 12u 80u 94% 48u "For an active POS, authorize release in Company Admin first. Local data clears only after backup, sync and confirmed release. Cloud sales are kept."
    Pop $0
    nsDialogs::Show
   FunctionEnd

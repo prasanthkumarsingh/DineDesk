@@ -1,6 +1,6 @@
 import {randomUUID} from 'node:crypto';
 import type {SQLiteStore} from '../../../packages/db-sqlite/src/index';
-import {ticketText} from '../../../packages/printer-adapters/src/index';
+import {ticketReceiptRows,ticketText} from '../../../packages/printer-adapters/src/index';
 import {WindowsQueues,type WindowsPrinter} from '../../../packages/printer-adapters/src/windows';
 export class PrintWorker {
  private running=false;
@@ -30,7 +30,7 @@ export class PrintWorker {
    const queue=job.printer||(job.copy==='KITCHEN'?(state.settings.printerRoutes?.[ticket.station]?.kitchen||state.settings.kitchenPrinter):(state.settings.printerRoutes?.[ticket.station]?.counter||state.settings.counterPrinter));
    this.update(job.id,'submitting',{printer:queue});
    let result;
-   try{if(!queue)result={status:'failed',error:'No '+job.copy+' queue saved. Select a Windows printer in Printer Settings.'};else result=await this.printer.submit(queue,ticketText(ticket,job,state.settings.timezone),ticket.number+' '+job.copy+' '+job.id);}
+   try{if(!queue)result={status:'failed',error:'No '+job.copy+' queue saved. Select a Windows printer in Printer Settings.'};else result=await this.printer.submit(queue,ticketText(ticket,job,state.settings.timezone),ticket.number+' '+job.copy+' '+job.id,ticketReceiptRows(ticket,job,state.settings.timezone),job.copy);}
    catch(error){result={status:'delivery-unknown',error:String(error)+' Outcome unknown; inspect Windows queue and paper before manual reprint.'};}
    this.update(job.id,result.status,{error:result.error,nextAttempt:result.status==='failed'?new Date(Date.now()+15000).toISOString():undefined});
   }

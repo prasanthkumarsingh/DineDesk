@@ -1,0 +1,67 @@
+.desk-reports{font-size:16px;line-height:1.45;color:#182f43;min-width:0;max-width:100%;padding-bottom:44px}
+.desk-reports header,.desk-reports h2,.dr-tools,.dr-tools label,.dr-find,.desk-reports button{display:flex;align-items:center;gap:10px}
+.desk-reports header,.desk-reports h2{justify-content:space-between;flex-wrap:wrap}
+.desk-reports header{margin-bottom:24px}
+.desk-reports h1{font-size:clamp(26px,2vw,36px);font-weight:700;letter-spacing:-.6px;margin:0}
+.desk-reports h2{margin:0;padding:18px 20px;font-size:19px}
+.desk-reports h2 small{font-size:14px;font-weight:500;color:#486073}
+.desk-reports p{font-size:16px;line-height:1.5;color:#526678;margin:5px 0 0}
+.desk-reports button,.desk-reports input,.dr-find{border:1px solid #cedae1;border-radius:9px;background:white;font:inherit;font-size:15px;color:#203c50;padding:9px 13px;min-height:44px}
+.desk-reports button{font-weight:600;justify-content:center;cursor:pointer}
+.desk-reports button:hover,.desk-reports button[aria-pressed=true],.desk-reports button[aria-expanded=true]{color:#006357;border-color:#62b1a6;background:#edf9f6}
+.desk-reports :focus-visible,.dr-find:focus-within{outline:3px solid #18887e;outline-offset:2px}
+.desk-reports button:disabled{opacity:.55;cursor:default}
+.desk-reports svg{width:19px;height:19px;flex-shrink:0}
+.dr-find{padding:0 12px;color:#62788b}
+.dr-find input{border:0;min-height:40px;padding:4px 0;width:180px;background:transparent}
+.dr-find input:focus-visible{outline:0}
+.dr-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
+.dr-grid>button{display:grid;grid-template-columns:auto 1fr auto;text-align:left;align-items:start;padding:21px 18px;gap:15px;border-radius:13px;min-height:130px;border-color:#dbe4ea;box-shadow:0 2px 4px #17374906}
+.dr-grid>button span{display:grid;place-items:center;background:#e7f6f2;color:#007a70;width:46px;height:46px;border-radius:13px}
+.dr-grid>button:nth-child(3n+2) span{background:#ebf1fc;color:#345b9c}
+.dr-grid>button:nth-child(3n) span{background:#fff3df;color:#985715}
+.dr-grid>button span svg{width:24px;height:24px}
+.dr-grid>button>svg{color:#087f75;margin-top:4px}
+.dr-grid strong{font-size:19px;line-height:1.3}
+.dr-grid p{font-weight:400;font-size:15px}
+.dr-box{background:white;border:1px solid #dae4ea;border-radius:13px;margin:0 0 20px;overflow:hidden}
+.dr-box>p{padding:0 20px 24px}
+.dr-tools{flex-wrap:wrap}
+.dr-box .dr-tools{padding:15px}
+.dr-tools .dr-export{background:#087c73;color:white;border-color:#087c73}
+.dr-options{border-top:1px solid #dae4ea;background:#f7fafb;gap:14px}
+.dr-options input[type=checkbox]{min-height:0;width:18px;height:18px;accent-color:#067e73}
+.dr-scroll{overflow:auto;max-height:65vh}
+.dr-scroll table{width:100%;min-width:100%;border-collapse:separate;border-spacing:0;table-layout:auto;font-size:16px;font-variant-numeric:tabular-nums}
+.dr-scroll :is(td,th){background:#fff;color:#223c50;font-size:16px;padding:15px 18px;line-height:1.4;white-space:nowrap;border:0;border-top:1px solid #dfe7eb;border-right:1px solid #edf1f3;text-align:left;text-transform:none;letter-spacing:0}
+.dr-scroll thead{position:sticky;top:0;z-index:2}
+.dr-scroll th{font-weight:650;background:#edf3f6}
+.dr-scroll .num,.dr-scroll .dr-total td:not(:first-child){text-align:right}
+.dr-scroll tbody tr:nth-child(even) td{background:#f9fbfc}
+.dr-scroll .dr-total td,.dr-scroll tbody tr.dr-total td{font-weight:700;background:#edf6f4;color:#17564e}
+.dr-scroll thead .dr-total td{background:#d9efe9}
+.dr-scroll tr.dr-group td{padding:5px 10px}
+.dr-scroll .dr-group button{background:transparent;border:0;font-size:16px}
+.dr-scroll tbody tr:hover td{background:#f0f8fb}
+.dr-scroll td:first-child,.dr-scroll th:first-child{position:sticky;left:0;box-shadow:1px 0 #d8e2e8}
+.dr-scroll .dr-fold{display:none}
+@media(max-width:1150px){.dr-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:740px){.dr-grid{grid-template-columns:1fr}.dr-grid>button{min-height:0}}
+@media print{
+ body:has(.desk-reports) :is(.app-footer,.topbar,.report-controls,.workspace-menu){display:none!important}
+ .desk-reports,.desk-reports *{visibility:visible!important}
+ .desk-reports .dr-scroll,.desk-reports .dr-box{overflow:visible;max-height:none;border:0}
+ .dr-scroll .dr-fold{display:table-row}
+ .dr-scroll :is(thead,td,th){position:static!important}
+ .dr-scroll :is(td,th){white-space:normal;overflow-wrap:anywhere;font-size:9pt;padding:4px}
+ .dr-scroll tr{break-inside:avoid}
+ .dr-scroll table{table-layout:fixed}
+ .desk-reports h2{break-after:avoid}
+}
+.dr-scroll .dr-invoice{border:0;padding:0;min-height:24px;color:#076960;text-decoration:underline}
+@media screen{
+ .reports-page,.reports-page :is(button,select,input,label,p,td,th){font-size:16px;line-height:1.5}
+ .reports-page :is(td,th){padding:14px 16px;font-variant-numeric:tabular-nums}
+ .reports-page .sales-chart small{font-size:14px}
+ .reports-page .report-controls{margin:15px 0}
+}

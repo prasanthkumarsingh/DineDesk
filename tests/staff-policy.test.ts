@@ -33,3 +33,52 @@ describe('Exception integrity and policy transitions',()=>{
  it('invalidates approved requests after food edits or permission changes, but unrelated printer revisions do not invalidate them',()=>{const x=setup();try{x.run('kot',{orderId:x.orderId},waiter);const c=command(x.store,'discount',{orderId:x.orderId,amount:15000,reason:'Recovery'}),a=x.store.policy.request(c,x.store.read(),manager);x.store.execute(command(x.store,'print',{jobId:x.store.read().jobs[0].id,result:'simulated',internal:true}));x.store.policy.decide(a.id,true,owner,x.store.read());x.store.execute({...c,revision:x.store.read().revision,payload:{...c.payload,approvalId:a.id}},manager);const next=command(x.store,'discount',{orderId:x.orderId,amount:1000,reason:'Again'}),b=x.store.policy.request(next,x.store.read(),manager);x.store.policy.decide(b.id,true,owner,x.store.read());x.run('add',{orderId:x.orderId,menuId:'drinks-0'},waiter);expect(()=>x.store.execute({...next,revision:x.store.read().revision,payload:{...next.payload,approvalId:b.id}},manager)).toThrow('exact');x.store.policy.apply({version:2,staff:staff.map(p=>p.id===manager.actor?{...p,role:'Waiter',permissions:{}}:p)});expect(x.store.policy.identity(manager).permissions).not.toContain('billing');expect(()=>x.store.policy.apply({version:1,staff})).toThrow('rollback');}finally{x.store.close();}});
  it('applies browser-compatible PBKDF2 resets and never puts a PIN in the exception log',()=>{const x=setup();try{const salt='a'.repeat(32),pin='7391',hash=pbkdf2Sync(pin,Buffer.from(salt,'hex'),210000,32,'sha256').toString('hex');x.store.policy.apply({version:2,staff:staff.map(p=>p.id===cashier.actor?{...p,credential:{salt,hash}}:p)});expect(authenticator(x.store)(cashier.actor,pin,'fixture')?.actor).toBe(cashier.actor);expect(()=>x.store.policy.request(command(x.store,'refund',{pin,reason:'test'}),x.store.read(),manager)).toThrow('Credentials');expect(JSON.stringify(x.store.policy.list('staff_exceptions'))).not.toContain(pin);}finally{x.store.close();}});
 });
+
+it('stages POS changes until Send KOT and preserves old and new quantities on both copies',async()=>{
+ const {ticketText,ticketReceiptRows,ticketHTML}=await import('../packages/printer-adapters/src/index');
+ const x=setup(),orderId=x.orderId;
+ try{
+  x.run('kot',{orderId},waiter);
+  const before=x.store.read(),lineId=before.orders.find(o=>o.id===orderId)!.lines[0].id;
+  for(const [oldQty,newQty] of [[2,3],[3,1],[1,0]]){
+   const previous=x.store.read();
+   x.run('edit',{orderId,lineId,qty:newQty,deferKot:true,reason:'Quantity update',disposition:'unspecified'});
+   expect(x.store.read().tickets.length).toBe(previous.tickets.length);
+   x.run('kot',{orderId});
+   const s=x.store.read(),t=s.tickets.at(-1)!;
+   expect(t.originalKot?.number).toBe(before.tickets.at(-1)!.number);
+   expect(t.changes[0]).toMatchObject({oldQty,newQty,qty:Math.abs(oldQty-newQty),action:newQty>oldQty?'ADD':'CANCEL'});
+   const jobs=s.jobs.filter(j=>j.ticketId===t.id);
+   expect(jobs).toHaveLength(2);
+   for(const job of jobs){
+    const rows=ticketReceiptRows(t,job)!;
+    expect(rows.flatMap(row=>row.cells).filter(cell=>cell.strike).map(cell=>cell.text)).toEqual(newQty===0?[t.changes[0].name]:[]);
+    expect(ticketHTML(t,{...job,reprints:1}).includes('text-decoration:line-through')).toBe(newQty===0);
+    expect(rows.some(r=>r.cells.map(c=>c.text).join('|')==='Quantity|'+oldQty+'|'+newQty)).toBe(true);
+    expect(ticketText(t,job)).toContain('MODIFIED / UPDATED KOT');
+    expect(ticketText(t,job)).toContain(t.tableName||t.table);
+   }
+   x.run('kot',{orderId});
+   expect(x.store.read().jobs).toHaveLength(s.jobs.length);
+  }
+ }finally{x.store.close();}
+});
+
+it('reuses pending POS cancellations and sends the removal only after approval and KOT',()=>{
+ const x=setup();
+ try{
+  x.run('kot',{orderId:x.orderId},waiter);
+  const before=x.store.read(),line=before.orders.find(o=>o.id===x.orderId)!.lines[0];
+  const payload={orderId:x.orderId,lineId:line.id,qty:0,held:false,deferKot:true,reason:'Item cancelled at POS',disposition:'unspecified'};
+  const c=command(x.store,'edit',payload);
+  expect(()=>x.store.execute(c,waiter)).toThrow('approval');
+  const request=x.store.policy.request(c,before,waiter);
+  expect(x.store.policy.request(command(x.store,'edit',payload),before,waiter).id).toBe(request.id);
+  x.store.policy.decide(request.id,true,owner,before);
+  const next=x.store.execute({...c,payload:{...payload,approvalId:request.id}},waiter);
+  expect(next.orders.find(o=>o.id===x.orderId)!.lines[0].qty).toBe(0);
+  expect(next.tickets.length).toBe(before.tickets.length);
+  x.run('kot',{orderId:x.orderId},waiter);
+  expect(x.store.read().tickets.at(-1)!.changes[0]).toMatchObject({action:'CANCEL',newQty:0});
+ }finally{x.store.close();}
+});
