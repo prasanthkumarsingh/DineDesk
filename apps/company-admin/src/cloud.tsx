@@ -3,6 +3,8 @@ import { cloudMessage } from './cloud-network';
 import {FloorTables} from './FloorTables';
 import {StaffPermissions, type OwnerSection} from './StaffPermissions';
 import {OwnerSales} from './OwnerSales';
+import {OwnerDashboard} from './OwnerDashboard';
+import {LayoutDashboard, BookOpen} from 'lucide-react';
 import { createClient, type Session } from '@supabase/supabase-js';
 import { useEffect, useLayoutEffect, useState, type FormEvent, type ReactNode } from 'react';
 import { Link, useLocation, useNavigate, useSearchParams } from 'react-router-dom';
@@ -266,6 +268,8 @@ export function OwnerPortal() {
         ?? (restaurants.data?.length===1?restaurants.data[0]:undefined);
 
     const menu = [
+        { id: 'dashboard', label: 'Dashboard', icon: LayoutDashboard },
+        { id: 'menu', label: 'Menu', icon: BookOpen },
         { id: 'staff', label: 'Staff & Permissions', icon: UsersRound },
         { id: 'floor', label: 'Floor & Tables', icon: UtensilsCrossed },
         { id: 'settings', label: 'Branch settings', icon: SlidersHorizontal },
@@ -273,11 +277,12 @@ export function OwnerPortal() {
         { id: 'pos', label: 'POS access', icon: Monitor },
         { id: 'sales', label: 'Sales reports', icon: ChartNoAxesColumnIncreasing },
     ] as const;
-    const section = menu.find(item => item.id !== 'sales' && item.id === params.get('section'))?.id ?? 'staff';
+    const section = menu.find(item => item.id !== 'sales' && item.id === params.get('section'))?.id ?? 'dashboard';
     const current = salesView ? 'sales' : section;
+    const page = menu.find(item=>item.id===current)!;
     const workspace = Boolean(session && !invite && selectedRestaurant && confirmation !== 'checking');
     const ownerPath = (restaurant: string, view: string) => (view === 'sales' ? '/owner/reports/sales' : '/owner')
-        + '?' + new URLSearchParams({ restaurant, ...(view !== 'staff' && view !== 'sales' ? { section: view } : {}) });
+        + '?' + new URLSearchParams({ restaurant, ...(view !== 'dashboard' && view !== 'sales' ? { section: view } : {}) });
 
     async function accept() {
         const { data: restaurantId, error } = await supabase!.rpc('accept_owner_invitation', { invite_token: invite });
@@ -338,11 +343,12 @@ export function OwnerPortal() {
                             </nav>
                         </aside>
                         <div className="owner-content">
-                            {!salesView && <header className="owner-page-title"><p>{selectedRestaurant.name}</p><h1>{menu.find(item=>item.id===current)?.label}</h1></header>}
+                            {!salesView && <header className="owner-page-title"><span><page.icon size={25}/></span><div><p>{selectedRestaurant.name}</p><h1>{page.label}</h1></div></header>}
                             {current==='floor'&&<FloorTables key={selectedRestaurant.id} db={supabase!} restaurant={selectedRestaurant}/>}
+                            {current==='dashboard' ? <OwnerDashboard key={userId+selectedRestaurant.id} db={supabase!} userId={userId!} restaurant={selectedRestaurant.id} reports={ownerPath(selectedRestaurant.id,'sales')}/> :
                             <div hidden={salesView||current==='floor'}>
                                 <StaffPermissions key={userId+selectedRestaurant.id} db={supabase!} restaurant={selectedRestaurant} section={section as OwnerSection} ownerId={userId}/>
-                            </div>
+                            </div>}
                             {salesView && <OwnerSales key={userId+selectedRestaurant.id} userId={userId!} db={supabase!} restaurant={selectedRestaurant}/>}
                         </div>
                     </div>}

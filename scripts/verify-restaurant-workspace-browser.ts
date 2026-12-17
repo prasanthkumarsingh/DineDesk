@@ -225,9 +225,9 @@ try{
   await wait('portal reflects POS rename without navigation',()=>evaluate(`[...document.querySelectorAll('details[open]')].some(row=>row.innerText.includes('Fixture POS menu rename'))`));
   assert.equal(hub.store.read().menu[0].name,'Fixture POS menu rename');
   await shot('counter-menu-refreshed.png');
-  assert.equal(await evaluate(`[...document.querySelectorAll('button')].find(button=>button.textContent==='Save business settings and prepared menu changes')?.disabled`),true);
+  assert.equal(await evaluate(`[...document.querySelectorAll('button')].find(button=>button.textContent==='Save business settings')?.disabled`),true);
   await click('Reload received settings and discard unsaved changes');
-  await wait('fresh owner draft can be saved',()=>evaluate(`[...document.querySelectorAll('button')].find(button=>button.textContent==='Save business settings and prepared menu changes')?.disabled===false`));
+  await wait('fresh owner draft can be saved',()=>evaluate(`[...document.querySelectorAll('button')].find(button=>button.textContent==='Save business settings')?.disabled===false`));
  }
  if(!settingsOnly&&!process.argv.includes('--operator-only')){
  const posHas=(name:string)=>evaluate('[...document.querySelectorAll("button.table-open")].some(el=>el.getAttribute("aria-label")==='+JSON.stringify('Open table '+name)+')');

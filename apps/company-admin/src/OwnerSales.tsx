@@ -1,3 +1,4 @@
+import {Facts} from './OwnerRecords';
 import {useId, useState, type ReactNode} from 'react';
 import {useQuery} from '@tanstack/react-query';
 import type {SupabaseClient} from '@supabase/supabase-js';
@@ -237,10 +238,14 @@ export function OwnerSales({db, restaurant, userId, company = false, supportCode
                                 <summary><span><strong>{entry.id}</strong><small>{entry.branch} · {period(entry.business_date)} · {entry.reason === 'Historical import' ? (entry.kind === 'bill' ? 'Imported bill' : 'Imported collection') : entry.kind}</small></span>
                                     <span>{entry.kind === 'bill' ? money(entry.billed) : entry.amount != null ? money(entry.amount) : ''}</span></summary>
                                 <div className="sales-entry">
-                                    {entry.bill_id && entry.bill_id !== entry.id && <p>Bill {entry.bill_id}</p>}
-                                    {entry.order_id && <p>Order {entry.order_id}</p>}
-                                    {entry.kind === 'bill' && <p>Gross {money(entry.gross)} · Discount {money(entry.discount)} · Net {money(entry.net)} · Tax {money(entry.tax)} · Charges {money(entry.charges)} · Unpaid {money(entry.unpaid)}</p>}
-                                    <p>{[entry.method, entry.status, entry.reason, entry.quantity != null ? 'Quantity ' + entry.quantity : null].filter(Boolean).join(' · ')}</p>
+                                    <Facts rows={[
+                                        ['Bill',entry.bill_id!==entry.id?entry.bill_id:null],['Order',entry.order_id],
+                                        ['Method',entry.method],['Status',entry.status],['Reason',entry.reason],['Quantity',entry.quantity]
+                                    ]}/>
+                                    {entry.kind==='bill'&&<Facts rows={[
+                                        ['Gross',money(entry.gross)],['Discount',money(entry.discount)],['Net',money(entry.net)],
+                                        ['Tax',money(entry.tax)],['Charges',money(entry.charges)],['Unpaid',money(entry.unpaid)]
+                                    ]}/>}
                                     {entry.kind === 'bill' && entry.reason === 'Historical import' && <ImportedBill db={db} userId={userId} restaurant={restaurant.id} branch={entry.branch_id} bill={entry.id}/>}
                                     {entry.inferred_date && <p>Business date inferred from the original timestamp and received branch settings.</p>}
                                 </div>

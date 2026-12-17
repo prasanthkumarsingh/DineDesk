@@ -1,3 +1,4 @@
+import {Facts} from './OwnerRecords';
 import {useState} from 'react';
 import {Dialog} from './ui';
 import {floorCapabilities, withoutUnknownSeats} from '../../../packages/contracts/src/floor';
@@ -80,7 +81,7 @@ function FloorEditor({db,target,context,branchName,support}:{db:SupabaseClient;t
   {!query.isError&&!floor&&<p>{query.isPending?'Loading tables':'Waiting for the counter to send its floor.'}</p>}
   {floor&&<>
    {floor.change&&<p>Change {floor.version} · {floor.change.labels.join(', ')||'Floor sections'} · {floor.change.reason} · Requested {new Date(floor.change.created_at).toLocaleString()}</p>}
-   {floor.version>0&&<p>Last counter response {floor.counter_response_at?new Date(floor.counter_response_at).toLocaleString():'Unknown'} ? Last acknowledged version {floor.applied_version}</p>}
+   {floor.version>0&&<p>Last counter response {floor.counter_response_at?new Date(floor.counter_response_at).toLocaleString():'Unknown'} &middot; Last acknowledged version {floor.applied_version}</p>}
    {floor.last_error&&floor.occupied.some(status=>typeof status==='object'&&status?.capabilities?.retryFloor)&&<button disabled={busy||query.isError||(support&&!approved)||floor.tables.some(table=>table.archived&&floor.occupied.includes(table.id))} onClick={async()=>{
     setBusy(true);setError('');
     try{const {error}=await db.rpc('retry_branch_floor',{...target,expected_version:floor.version,expected_retry:floor.retry_count??0});if(error)throw error;await query.refetch();}
@@ -128,10 +129,16 @@ function FloorEditor({db,target,context,branchName,support}:{db:SupabaseClient;t
    {error&&!editing&&!archive&&!toggle&&<p role="alert" className="error-box">{error}</p>}
    {toggleBlocker&&<p id="floor-toggle-blocker">{toggleBlocker}</p>}
    {writeBlocker&&<p id="floor-write-blocker">{writeBlocker}</p>}
-   <div className="cloud-table-wrap"><table className="cloud-table"><thead><tr><th>Table</th><th>Section</th><th>Seats</th><th>Status</th><th>Actions</th></tr></thead><tbody>
-    {floor.tables.filter(table=>!table.archived||!!floor.last_error).map(table=><tr key={table.id}><td>{label(table)}</td><td>{table.section}</td><td>{withoutUnknownSeats(table).seats??'\u2014'}</td>
-     <td>{table.archived?'Archive requested':table.disabled?(floor.occupied.includes(table.id)?'Disabled \u00b7 open order':'Disabled'):floor.occupied.includes(table.id)?'Open order':'Available'}</td>
-     <td>{table.archived&&<button disabled={!canSave} onClick={()=>void save(floor.tables.map(row=>row.id===table.id?{...row,archived:false}:row))}>Cancel archive</button>}{!table.archived&&<><button disabled={busy} onClick={()=>{closeAction();const seats=withoutUnknownSeats(table).seats;setEditing({table,name:label(table),section:table.section,seats:seats===undefined?'':String(seats)});}}>Edit</button>{' '}
+   <Facts rows={[
+    ['Tables',floor.tables.filter(t=>!t.archived).length],
+    ['Available',floor.tables.filter(t=>!t.archived&&!t.disabled&&!floor.occupied.includes(t.id)).length],
+    ['Tables with open orders',floor.tables.filter(t=>!t.archived&&floor.occupied.includes(t.id)).length],
+    ['Disabled',floor.tables.filter(t=>!t.archived&&t.disabled).length]
+   ]}/>
+   <div className="cloud-table-wrap or-tables"><table className="cloud-table"><thead><tr><th>Table</th><th>Section</th><th>Seats</th><th>Status</th><th>Actions</th></tr></thead><tbody>
+    {floor.tables.filter(table=>!table.archived||!!floor.last_error).map(table=><tr key={table.id}><td data-label="Table">{label(table)}</td><td data-label="Section">{table.section}</td><td data-label="Seats">{withoutUnknownSeats(table).seats??'\u2014'}</td>
+     <td data-label="Status"><span className="or-pill" data-tone={table.archived||table.disabled?'off':floor.occupied.includes(table.id)?'wait':'ok'}>{table.archived?'Archive requested':table.disabled?(floor.occupied.includes(table.id)?'Disabled \u00b7 open order':'Disabled'):floor.occupied.includes(table.id)?'Open order':'Available'}</span></td>
+     <td data-label="Actions">{table.archived&&<button disabled={!canSave} onClick={()=>void save(floor.tables.map(row=>row.id===table.id?{...row,archived:false}:row))}>Cancel archive</button>}{!table.archived&&<><button disabled={busy} onClick={()=>{closeAction();const seats=withoutUnknownSeats(table).seats;setEditing({table,name:label(table),section:table.section,seats:seats===undefined?'':String(seats)});}}>Edit</button>{' '}
       <button disabled={!!toggleBlocker||!!writeBlocker} aria-describedby={toggleBlocker?"floor-toggle-blocker":writeBlocker?"floor-write-blocker":undefined} onClick={()=>{closeAction();setToggle(table);}}>{table.disabled?'Enable':'Disable'}</button>{' '}
       <button title="Remove from floor; keep order history." disabled={!!writeBlocker||floor.occupied.includes(table.id)} onClick={()=>{closeAction();setArchive(table);}}>Remove from floor…</button>
       {floor.occupied.includes(table.id)&&<small>Close or move the open order before archiving.</small>}</>}</td></tr>)}
