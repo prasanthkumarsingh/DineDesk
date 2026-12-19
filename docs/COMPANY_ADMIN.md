@@ -143,3 +143,14 @@ General order/payment cloud synchronisation remains separate work; the current l
 ## Verification
 
 See `COMPANY_ADMIN_VERIFICATION.md` for exact commands, results, browser coverage and remaining limitations.
+
+## Manual subscriptions and POS access
+
+1. Apply the database migrations through `202612190002_annual_subscription.sql` before deploying the updated hub or portals. The publishable app key cannot install functions.
+2. In Company Admin open **Subscriptions → View subscription → Activate subscription**. Enter a plan and a start date, review the calculated one-year expiry, then save. A term starting February 29 runs through February 28 the next year. Existing terms and trials retain their dates. Use **Renew subscription** for subsequent terms. Check **Subscription history** and company activity for the saved change.
+3. Ensure every live restaurant has a current term before updating its counters. Install the updated hub and POS together. Each activated counter needs the internet for its first successful subscription check. Existing demo and unbound legacy workspaces have no restaurant subscription identity.
+4. Each counter verifies its own restaurant every 30 seconds. After verification it can sign in offline through the last covered date in India. A consecutive renewal extends offline access once downloaded. A gap requires returning online during the new term. Expiry clears POS sessions and prevents new POS commands. It preserves shifts, orders, delivery and the Owner Portal. After renewal, reconnect the counter and sign in again.
+5. Use **Stop subscription** to suspend all branches. Enter a reason and confirm. Connected hubs check every 30 seconds. Offline hubs enforce the stop after reconnecting or block access at the locally verified expiry, whichever comes first. **Resume subscription** restores the original schedule. It does not extend coverage. Resume before adding another term. Both changes appear in the audit log.
+6. The Owner header, POS login and POS footer show the inclusive last day of uninterrupted coverage. Owners see a dismissible reminder for the selected restaurant from 30 days remaining through expiry. The seven-day Company Admin directory filter is separate.
+
+Hub logs record subscription state changes, cloud failure and recovery. For an unknown state check the connection, installed POS setup URL, public key and migration. For a clock warning correct the PC time and reconnect. Offline enforcement relies on the PC clock and saved local state. A disconnected counter cannot receive changes until it reconnects.

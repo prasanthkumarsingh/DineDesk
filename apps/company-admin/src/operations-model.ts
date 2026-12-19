@@ -2,7 +2,7 @@
 export type CompanyRestaurant = {id: string; name: string; restaurant_code: string; branches: Branch[]};
 export type DirectoryRow = CompanyRestaurant & {
     branch_count: number; activated_count: number; last_activity: string | null;
-    subscription: string; plan: string | null; starts_on: string | null; ends_on: string | null;
+    stop_reason?: string | null; subscription: string; plan: string | null; starts_on: string | null; ends_on: string | null;
     blocked: boolean; block_reason: string | null;
 };
 export type Term = {id: number; plan: string; starts_on: string; ends_on: string; trial: boolean};

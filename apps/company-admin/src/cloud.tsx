@@ -1,3 +1,4 @@
+import {subscriptionReminder,type SubscriptionStatus} from './subscription';
 import {ActivationManagement} from './ActivationManagement';
 import { cloudMessage } from './cloud-network';
 import {FloorTables} from './FloorTables';
@@ -99,7 +100,7 @@ export function CloudDashboard() {
         email={session.user.email ?? 'Company account'} signOut={() => signOut.mutate()} signOutError={signOut.error?.message}/>;
     return <>
         <header className="cloud-header">
-            <div className="brand"><span className="brand-icon"><UtensilsCrossed size={23}/></span>DineDesk</div>
+            <div className="brand"><img className="brand-icon" src="./dinedesk.png" alt=""/>DineDesk</div>
             {session && <button onClick={() => signOut.mutate()} disabled={signOut.isPending}>Sign out</button>}
         </header>
         <main className="cloud-main">
@@ -228,6 +229,29 @@ export function RecoveryPage() {
     </main>;
 }
 
+function SubscriptionNotice({restaurantId,userId}:{restaurantId:string;userId:string}) {
+    const {data,isError}=useQuery({
+        queryKey:['cloud',userId,'subscription',restaurantId], refetchInterval:60000, retry:1,
+        queryFn:async()=>{
+            const {data,error}=await supabase!.rpc('owner_subscription_status',{target_restaurant:restaurantId});
+            if(error)throw error;
+            return data as SubscriptionStatus;
+        }
+    });
+    const [dismissed,setDismissed]=useState('');
+    const message=isError?'Unable to check your subscription. Retrying automatically.':subscriptionReminder(data);
+    useEffect(()=>setDismissed(''),[message]);
+    const expiry=data?.endsOn && new Intl.DateTimeFormat('en-IN',{day:'numeric',month:'short',year:'numeric',timeZone:'UTC'}).format(new Date(data.endsOn));
+    return <>
+        {expiry && <span className="owner-expiry">
+            {data?.status==='stopped'?'Stopped · Subscription expiry':data?.status==='expired'?'Subscription expired':'Subscription expires'} <strong>{expiry}</strong>
+        </span>}
+        {message && dismissed!==message && <aside role="status" className="subscription-toast">{message}
+            <button aria-label="Dismiss subscription reminder" onClick={()=>setDismissed(message)}>×</button>
+        </aside>}
+    </>;
+}
+
 export function OwnerPortal() {
     const salesView=useLocation().pathname.endsWith('/reports/sales');
     const { session, signOut } = useCloudSession(true);
@@ -297,9 +321,10 @@ export function OwnerPortal() {
 
     return <>
         <header className="cloud-header">
-            <div className="brand"><span className="brand-icon"><UtensilsCrossed size={23}/></span>
+            <div className="brand"><img className="brand-icon" src="./dinedesk.png" alt=""/>
                 {`DineDesk | ${session && !invite ? selectedRestaurant?.name ?? 'Owner Portal' : 'Owner Portal'}`}
             </div>
+            {userId && !invite && selectedRestaurant && <SubscriptionNotice userId={userId} key={userId+selectedRestaurant.id} restaurantId={selectedRestaurant.id}/>}
             {session && (!invite || invitation.data === 'ready') && <details className="cloud-account">
                 <summary>Account</summary>
                 <div><span>{session.user.email}</span>

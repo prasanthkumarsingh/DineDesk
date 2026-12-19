@@ -1,8 +1,9 @@
+import {annualEnd} from './subscription';
 import { cloudMessage } from './cloud-network';
 import {useEffect, useState, type FormEvent, type ReactNode} from 'react';
 import {Link, NavLink, useLocation, useNavigate, useSearchParams} from 'react-router-dom';
 import {useQuery} from '@tanstack/react-query';
-import {Activity, ArrowUpRight, Building2, CalendarClock, ChartNoAxesColumnIncreasing, ClipboardList, LayoutDashboard, Menu, Search, ShieldAlert, UtensilsCrossed, X} from 'lucide-react';
+import {Activity, ArrowUpRight, Building2, CalendarClock, ChartNoAxesColumnIncreasing, ClipboardList, LayoutDashboard, Menu, Search, ShieldAlert, X} from 'lucide-react';
 import {Dialog, Section} from './ui';
 import type {Directory, DirectoryRow, Rpc, Term} from './operations-model';
 import './operations.css';
@@ -47,7 +48,7 @@ export function OperationsShell({email, signOut, title, back, children}: {
     useEffect(() => {setDrawer(false);}, [location.pathname, location.search]);
     return <div className="ops-shell">
         <aside className="ops-sidebar">
-            <Link to="/" className="brand"><span className="brand-icon"><UtensilsCrossed size={20}/></span><span>DineDesk<small>Company Admin</small></span></Link>
+            <Link to="/" className="brand"><img className="brand-icon" src="./dinedesk.png" alt=""/><span>DineDesk<small>Company Admin</small></span></Link>
             <nav aria-label="Company navigation">{pages.map(({path,label,icon: Icon}) =>
                 <NavLink key={path} to={path} end={path === '/'}><Icon size={18}/>{label}</NavLink>)}</nav>
             <details className="ops-account"><summary title={email}><span>{email}</span><small>Company administrator</small></summary>
@@ -85,7 +86,7 @@ export function listLink(path: string, filters: URLSearchParams, id: string, tab
 export function Status({children, tone = ''}: {children: ReactNode; tone?: string}) {
     return <span className={'ops-status ' + tone}>{children}</span>;
 }
-const subscriptionTone = (status: string) => status === 'Expired' ? 'bad' : status === 'Expiring soon' ? 'warn' : status === 'Active' ? 'good' : '';
+const subscriptionTone = (status: string) => ['Stopped','Expired'].includes(status) ? 'bad' : status === 'Expiring soon' ? 'warn' : status === 'Active' ? 'good' : '';
 
 export function OperationsOverview({data, query, filters, children}: {
     data?: Directory; query: Parameters<typeof RequestState>[0]['query'] & {isFetching: boolean};
@@ -139,7 +140,7 @@ export function DirectoryPanel({data, query, filters, setFilters, path, create, 
     const rows = query.isError ? undefined : data?.rows;
     const needle = q.trim().toLowerCase();
     const subscriptions = path === '/subscriptions';
-    const subscriptionOptions: [string,string][] = ['Not configured','Scheduled','Trial','Active','Expiring soon','Expired'].map(s => [s,s]);
+    const subscriptionOptions: [string,string][] = ['Not configured','Scheduled','Trial','Active','Expiring soon','Expired','Stopped'].map(s => [s,s]);
     return <Section title={selection ? 'Select restaurant' : subscriptions ? 'Restaurant subscriptions' : 'Restaurant directory'} action={create && <button className="primary" onClick={create}>Create restaurant</button>}>
         <div className="ops-filters">
             <form onSubmit={event => {event.preventDefault(); change('q',input.trim());}}>
@@ -164,7 +165,7 @@ export function DirectoryPanel({data, query, filters, setFilters, path, create, 
             <table className="ops-table ops-directory"><thead><tr>
                 <th>Restaurant</th><th className="ops-secondary">Support code</th>
                 {!selection && <>{subscriptions ? <><th className="ops-secondary">Plan</th><th className="ops-secondary">Start date</th></> : <><th className="ops-secondary">Branches</th><th className="ops-secondary">POS activation</th></>}
-                    <th>Subscription</th><th>Renewal date</th><th>Access status</th>{!subscriptions && <th className="ops-secondary">Last activity</th>}</>}
+                    <th>Subscription</th><th>Expiry date</th><th>Owner access</th>{!subscriptions && <th className="ops-secondary">Last activity</th>}</>}
                 <th className="ops-secondary">Action</th>
             </tr></thead><tbody>{rows.map(row => {
                 const matched = needle && row.branches.filter(branch => branch.name.toLowerCase().includes(needle) || branch.id.includes(needle));
@@ -211,18 +212,19 @@ export function CompanyActivity({rpc, userId, restaurant, compact}: {rpc: Rpc; u
 }
 
 export function SubscriptionPanel({row, terms, today, rpc, refresh}: {row: DirectoryRow; terms: Term[]; today: string; rpc: Rpc; refresh: () => Promise<void>}) {
-    const [dialog,setDialog] = useState<{type: 'term'; latest?: Term} | {type: 'block'; blocked: boolean}>();
+    const [dialog,setDialog] = useState<{type: 'term'; latest?: Term} | {type:'stop'; stop:boolean; latest:Term} | {type: 'block'; blocked: boolean}>();
     const [plan,setPlan] = useState('');
     const [start,setStart] = useState('');
-    const [end,setEnd] = useState('');
-    const [trial,setTrial] = useState(false);
+    const end = annualEnd(start);
+    const stopped = row.subscription === 'Stopped';
+    const stopLabel = (dialog?.type==='stop' ? dialog.stop : !stopped) ? 'Stop subscription' : 'Resume subscription';
     const [reason,setReason] = useState('');
     const [error,setError] = useState('');
     const [saving,setSaving] = useState(false);
     const latest = terms[0];
     const expected = dialog?.type === 'term' ? dialog.latest : latest;
     const earliest = expected ? nextDay(expected.ends_on) : '';
-    const action = latest ? 'Renew subscription' : 'Assign subscription';
+    const action = latest ? 'Renew subscription' : 'Activate subscription';
     const blockLabel = (dialog?.type === 'block' ? dialog.blocked : row.blocked) ? 'Unblock owner workspace' : 'Block owner workspace';
     async function submit(event: FormEvent) {
         event.preventDefault();
@@ -230,7 +232,10 @@ export function SubscriptionPanel({row, terms, today, rpc, refresh}: {row: Direc
         try {
             if (dialog?.type === 'term') await rpc('company_save_subscription',{
                 target_restaurant: row.id, plan_name: plan.trim(), start_date: start, end_date: end,
-                is_trial: trial, expected_latest: dialog.latest?.id ?? null,
+                is_trial: false, expected_latest: dialog.latest?.id ?? null,
+            });
+            else if (dialog?.type === 'stop') await rpc('company_set_subscription_stop',{
+                target_restaurant:row.id, stop_access:dialog.stop, change_reason:reason.trim(), expected_latest:dialog.latest.id,
             });
             else if (dialog?.type === 'block') await rpc('company_set_workspace_block',{target_restaurant: row.id, block_access: !dialog.blocked, change_reason: reason.trim()});
             await refresh();
@@ -240,36 +245,44 @@ export function SubscriptionPanel({row, terms, today, rpc, refresh}: {row: Direc
         } finally {setSaving(false);}
     }
     return <>
-        <Section title="Subscription" action={<button className="primary" onClick={() => {
-            setError(''); setPlan(latest?.plan ?? ''); setStart(earliest > today ? earliest : today); setEnd(''); setTrial(false); setDialog({type:'term',latest});
+        <Section title="Subscription" action={!stopped && <button className="primary" onClick={() => {
+            setError(''); setPlan(latest && !latest.trial ? latest.plan : 'Annual'); setStart(earliest > today ? earliest : today); setDialog({type:'term',latest});
         }}>{action}</button>}>
             <dl className="ops-facts"><dt>Status</dt><dd><Status tone={subscriptionTone(row.subscription)}>{row.subscription}</Status></dd>
                 <dt>Plan</dt><dd>{row.plan ?? '—'}</dd><dt>Start date</dt><dd>{day(row.starts_on)}</dd>
-                <dt>End date</dt><dd>{day(row.ends_on)}</dd></dl>
-            <p className="ops-note">Dates are inclusive in Asia/Kolkata. A scheduled renewal takes effect on its start date.</p>
+                <dt>Subscription expiry</dt><dd><strong>{day(row.ends_on)}</strong></dd>
+                {stopped && <><dt>Stop reason</dt><dd>{row.stop_reason}</dd></>}</dl>
+            <div className="term-controls">
+                <span>All branches · Valid through the expiry date (IST)</span>
+                {latest && (stopped || latest.ends_on >= today) && <button className={stopped?'primary':'stop-term'} onClick={()=>{
+                    setReason('');setError('');setDialog({type:'stop',stop:!stopped,latest});
+                }}>{stopLabel}</button>}
+            </div>
         </Section>
         <Section title="Owner workspace access" action={<button onClick={() => {setReason('');setError('');setDialog({type:'block',blocked:row.blocked});}}>{blockLabel}</button>}>
             <div className="ops-state"><Status tone={row.blocked ? 'bad' : 'good'}>{row.blocked ? 'Blocked' : 'Unblocked'}</Status>
-                {row.block_reason && <p>{row.block_reason}</p>}<p>Applies to the Owner Portal workspace. Local POS billing, open shifts and hub delivery continue.</p></div>
+                {row.block_reason && <p>{row.block_reason}</p>}<p>This setting controls Owner Portal access only. Use Stop subscription to suspend POS access.</p></div>
         </Section>
         <Section title="Subscription history">{terms.length ? <div className="ops-table-wrap"><table className="ops-table">
-            <thead><tr><th>Plan</th><th>Start date</th><th>End date</th><th>Type</th></tr></thead>
+            <thead><tr><th>Plan</th><th>Start date</th><th>Term end</th><th>Type</th></tr></thead>
             <tbody>{terms.map(term => <tr key={term.id}><th scope="row">{term.plan}</th><td>{day(term.starts_on)}</td><td>{day(term.ends_on)}</td>
                 <td>{term.trial ? 'Trial' : 'Subscription'}</td></tr>)}</tbody></table></div> : <p className="ops-state">No subscription terms recorded.</p>}</Section>
-        <Dialog open={Boolean(dialog)} onClose={() => !saving && setDialog(undefined)} title={(dialog?.type === 'term' ? action : blockLabel) + ' · ' + row.name}>
+        <Dialog open={Boolean(dialog)} onClose={() => !saving && setDialog(undefined)} title={(dialog?.type === 'term' ? action : dialog?.type==='stop' ? stopLabel : blockLabel) + ' · ' + row.name}>
             <form className="ops-edit" onSubmit={submit}><fieldset disabled={saving}>
                 {dialog?.type === 'term' ? <>
                     <label>Plan<input required maxLength={100} value={plan} onChange={event => setPlan(event.target.value)}/></label>
                     <div className="form-grid"><label>Start date<input required type="date" min={earliest || undefined} value={start} onChange={event => setStart(event.target.value)}/></label>
-                        <label>End date<input required type="date" min={start} value={end} onChange={event => setEnd(event.target.value)}/></label></div>
-                    <label className="checkbox"><input type="checkbox" checked={trial} onChange={event => setTrial(event.target.checked)}/> Trial term</label>
-                    <p>{start && end && end >= start ? day(start) + ' through ' + day(end) + ' (inclusive, IST)' : 'Enter both dates to review the term.'}</p>
-                </> : <><p>Confirm this access change for {row.name}.</p>
+                        <label>Expiry date<input readOnly value={end ? day(end) : '—'}/></label></div>
+                    <p>One year · Valid through the expiry date in India.</p>
+                </> : <><p>{dialog?.type==='stop' ? dialog.stop
+                    ? 'All connected counters will sign out on their next check. Offline counters will stop when they reconnect or coverage expires. Owners can still sign in.'
+                    : 'Counters can sign in after reconnecting if the term is active. Original expiry dates stay unchanged.'
+                    : 'Confirm this access change for '+row.name+'.'}</p>
                     <label>Reason<textarea required maxLength={500} value={reason} onChange={event => setReason(event.target.value)}/></label></>}
                 {error && <p className="error-box" role="alert">{error}</p>}
                 <div className="dialog-actions"><button type="button" onClick={() => setDialog(undefined)}>Cancel</button>
-                    <button className="primary" type="submit" disabled={dialog?.type === 'term' ? !plan.trim() || !start || !end || end < start : !reason.trim()}>
-                        {saving ? 'Saving…' : dialog?.type === 'term' ? 'Save subscription' : blockLabel}</button></div>
+                    <button className={dialog?.type==='stop' && dialog.stop?'confirm-stop':'primary'} type="submit" disabled={dialog?.type === 'term' ? !plan.trim() || !start || !end || end < start : !reason.trim()}>
+                        {saving ? 'Saving…' : dialog?.type === 'term' ? 'Save subscription' : dialog?.type==='stop' ? stopLabel : blockLabel}</button></div>
             </fieldset></form>
         </Dialog>
     </>;

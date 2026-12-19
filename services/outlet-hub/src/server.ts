@@ -31,9 +31,10 @@ export function createHub(path:string,token=randomBytes(32).toString('hex'),opti
  app.addHook('onRequest',async(req,reply)=>{if(req.url.startsWith('/v1/waiter/')||req.url.startsWith('/v1/kitchen/')||['/kitchen','/health','/v1/enrollment/redeem'].includes(req.url.split('?')[0]))return;const value=String(req.headers.authorization||'').replace('Bearer ','');const a=Buffer.from(value),b=Buffer.from(token);if(a.length!==b.length||!timingSafeEqual(a,b))return reply.code(401).send({error:'Local hub authorization required'});});
  app.get('/health',async()=>({ok:true,service:'outlet-hub',pid:process.pid,version,printing:store.read().settings.printingMode||'simulation'}));
  app.setErrorHandler((error,req,reply)=>{if(error instanceof Error&&error.message.startsWith('Too many login attempts'))return reply.code(429).send({error:error.message});if(error instanceof z.ZodError)return reply.code(400).send({error:'Invalid request',issues:error.issues});app.log.error({err:error,requestId:req.id},'Request failed');return reply.code(500).send({error:'Hub request failed. Check hub logs for details.'});});
- const activationStatus=registerActivation(app,store,options.activation);
+
  const authenticate=authenticator(store,options.demoStaff??!options.empty);
  const sessions=new Map<string,StaffSession>();
+ const activationStatus=registerActivation(app,store,options.activation,()=>sessions.clear());
  const staffControl=registerStaffControl(app,store,sessions,options.activation,activationStatus);
  const resolveSession=(value:unknown)=>{const a=sessions.get(String(value||''));if(!a||!staffControl.owner.valid(a)){sessions.delete(String(value));return undefined;}try{const current=store.policy.identity(a);if(current.permissions.includes('owner-verified')||canUseApp(store,current,'pos'))return current;sessions.delete(String(value));}catch{return undefined;}};
  const localHTTPS=path!==':memory:'?new LocalHTTPS(join(dirname(path),'waiter-https'),app):undefined;

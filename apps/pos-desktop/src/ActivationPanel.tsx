@@ -11,10 +11,15 @@ export function usePosActivation() {
    const result = await (window.dinedesk ? window.dinedesk.activation() : browserActivation());
    if ('state' in result) setStatus(result);
   } catch {
-   setStatus({state: 'unavailable'});
+   setStatus(old=>old?.state==='activated'?old:{state:'unavailable'});
   }
  }
- useEffect(() => {void refresh();}, []);
+ useEffect(() => {
+  void refresh();
+  const timer=setInterval(()=>void refresh(),3000);
+  window.addEventListener('focus',refresh);
+  return ()=>{clearInterval(timer);window.removeEventListener('focus',refresh);};
+ }, []);
  return {status, refresh};
 }
 

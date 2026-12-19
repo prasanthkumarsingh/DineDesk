@@ -5,6 +5,7 @@ import type {FastifyInstance} from 'fastify';
 import {z} from 'zod';
 import type {PosActivationStatus} from '../../../packages/contracts/src/pos-activation';
 import type {SQLiteStore} from '../../../packages/db-sqlite/src/index';
+import {subscriptionGate} from './subscription';
 import {posSetupRpc} from './pos-setup-rpc';
 
 type Protector = (value: string, decrypt?: boolean) => string;
@@ -50,12 +51,17 @@ const failures: Record<string, string> = {
  rate_limit: 'Too many setup attempts. Wait a minute and retry.',
 };
 
-export function registerActivation(app: FastifyInstance, store: SQLiteStore, options?: ActivationOptions) {
+export function registerActivation(app: FastifyInstance, store: SQLiteStore, options?: ActivationOptions, logout=()=>{}) {
+ if (!options && store.db.prepare('select 1 from pos_activation where binding is not null').get()){
+  // A missing configuration must never turn an installed counter into a demo.
+  options={protect:windowsActivationProtector};
+ }
  if (!options) {
   app.get('/v1/activation', async () => ({state: 'unavailable'}));
   return;
  }
 
+ const subscription=subscriptionGate(app,store,options,logout);
  const db = store.db;
  const load = () => db.prepare('select pending, binding from pos_activation where id = 1').get() as
   {pending: string | null; binding: string | null} | undefined;
@@ -69,6 +75,7 @@ export function registerActivation(app: FastifyInstance, store: SQLiteStore, opt
    const verified = sealedBindingSchema
     .parse(JSON.parse(options.protect(existing.binding, true)));
    trustedBinding = bindingSchema.parse(verified);store.policy.bindScope(trustedBinding);store.delivery.confirm(trustedBinding);store.restoreRestaurantName(trustedBinding);
+   void subscription.bind(verified.restaurantId,verified.deviceSecret);
   } else if (existing?.pending) {
    confirmation.parse(JSON.parse(options.protect(existing.pending, true)));
   }
@@ -103,9 +110,17 @@ export function registerActivation(app: FastifyInstance, store: SQLiteStore, opt
   return {data: result} as const;
  }
 
- app.get('/v1/activation', async () => status());
+ app.get('/v1/activation', async () => {
+  const current=status();
+  const subscriptionError=subscription.check();
+  return current.state==='activated' ? {...current,subscriptionError,subscriptionEndsOn:subscription.endsOn()} : current;
+ });
  app.addHook('preHandler', async (request, reply) => {
   const route = request.url.split('?')[0];
+  const error=subscription.check();
+  if(error && /^\/v1\/(staff\/(login|reset)|owner\/(login|authorize)|approvals|commands|import|reports)(\/|$)/.test(request.routeOptions.url??route)){
+   return reply.code(403).send({error});
+  }
   if (request.method === 'GET' || route === '/v1/activation' || route === '/v1/staff/logout') return;
   const state = status().state;
   if (state === 'fresh' || state === 'pending' || state === 'device_conflict') {
@@ -166,6 +181,7 @@ export function registerActivation(app: FastifyInstance, store: SQLiteStore, opt
    store.bindActivatedBranch(binding.data, options.protect(JSON.stringify({...binding.data, deviceSecret: attempt.deviceSecret})), heads);
    store.delivery.confirm(binding.data);
    trustedBinding = binding.data;
+   await subscription.bind(binding.data.restaurantId,attempt.deviceSecret);
    return status();
   } catch (error) {
    // Avoid serializing transport, validation or database errors that could contain credentials.

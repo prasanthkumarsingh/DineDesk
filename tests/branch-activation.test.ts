@@ -45,6 +45,7 @@ it('previews without consuming, recovers a lost response after restart, and bill
  const drop = completion();
  const fetcher = vi.fn<typeof fetch>(async (_url, request) => {
   const body = JSON.parse(String(request?.body));
+  if(String(_url).endsWith('/pos_subscription_status'))return Response.json({restaurantId:binding.restaurantId,status:'active',checkedAt:new Date().toISOString(),expiresAt:new Date(Date.now()+86400000).toISOString()});
   expect(body.setup_code).toBe(code);
   if (!body.device_secret) return Response.json({...binding, expiresAt: '2026-11-20T12:00:00Z'});
   expect(body.expected_restaurant).toBe(binding.restaurantId);
@@ -101,7 +102,7 @@ it('previews without consuming, recovers a lost response after restart, and bill
 
   fetcher.mockImplementation(async () => {throw Error('Fixture network disabled');});
   hub = createHub(path, 'local-admin', options('first'));
-  expect((await activation(hub)).json()).toEqual({state: 'activated', binding});
+  expect((await activation(hub)).json()).toEqual({state: 'activated', binding,subscriptionEndsOn:expect.stringMatching(/^\d{4}-\d{2}-\d{2}$/)});
   expect(hub.store.read().settings.restaurant).toBe(binding.restaurantName);
   let session = (await login(hub, 'Manager', '2468')).json().session;
   const command = async (type: string, payload: object) => {
@@ -173,4 +174,64 @@ it.skipIf(process.platform !== 'win32')('uses Windows DPAPI to seal recoverable 
  const encrypted = windowsActivationProtector(value);
  expect(encrypted).not.toContain(value);
  expect(windowsActivationProtector(encrypted, true)).toBe(value);
+});
+
+it('locks both POS logins and existing sessions offline, and requires online renewal and a fresh PIN',async()=>{
+ const directory=mkdtempSync(join(tmpdir(),'subscription-'));
+ const path=join(directory,'hub.db');
+ vi.useFakeTimers({toFake:['Date','setInterval','clearInterval']});
+ const start=Date.now();
+ const end=start+60000;
+ let expiresAt=end,online=true,stopped=false;
+ vi.stubGlobal('fetch',async(url:URL,init:RequestInit)=>{
+  if(!online)throw Error('offline');
+  if(String(url).endsWith('/pos_setup_exchange'))return Response.json(binding);
+  if(!String(url).endsWith('/pos_subscription_status'))return Response.json({});
+  const payload=JSON.parse(String(init.body));
+  if(!payload.device_secret)throw Error('No device');
+  return Response.json({restaurantId:binding.restaurantId,status:stopped?'stopped':'active',checkedAt:new Date().toISOString(),expiresAt:new Date(expiresAt).toISOString()});
+ });
+ let hub=createHub(path,'local-admin',options('pc'));
+ try{
+  expect((await activation(hub,confirm)).statusCode).toBe(200);
+  const session=(await login(hub)).json().session;
+  expect(session).toBeTruthy();
+  const current=async()=> (await hub.app.inject({url:'/v1/staff/session',headers:{...headers,'x-staff-session':session}})).json();
+  online=false;
+  vi.setSystemTime(end-1);
+  expect(await current()).toBeTruthy();
+  vi.setSystemTime(end);
+  expect(await current()).toBeNull();
+  expect((await login(hub)).statusCode).toBe(403);
+  for(const url of ['/v1/commands','/v1/owner/login']){
+   const result=await hub.app.inject({method:'POST',url,headers,payload:{}});
+   expect(result.statusCode).toBe(403);
+   expect(result.json().error).toContain('customer care');
+  }
+  await hub.app.close();
+  vi.setSystemTime(start);
+  hub=createHub(path,'local-admin',options('pc'));
+  expect((await login(hub)).statusCode).toBe(403);
+  vi.setSystemTime(end+1000);
+  online=true;expiresAt=end+86400000;
+  await vi.advanceTimersByTimeAsync(30000);
+  expect(await current()).toBeNull();
+  const renewed=await login(hub);
+  expect(renewed.statusCode).toBe(200);
+  const date=(await activation(hub)).json().subscriptionEndsOn;
+  stopped=true;
+  await vi.advanceTimersByTimeAsync(30000);
+  expect((await activation(hub)).json()).toMatchObject({subscriptionEndsOn:date,subscriptionError:expect.stringContaining('stopped')});
+  expect((await hub.app.inject({url:'/v1/staff/session',headers:{...headers,'x-staff-session':renewed.json().session}})).json()).toBeNull();
+  online=false;
+  await hub.app.close();
+  hub=createHub(path,'local-admin',options('pc'));
+  expect((await login(hub)).statusCode).toBe(403);
+  stopped=false;online=true;
+  await vi.advanceTimersByTimeAsync(30000);
+  expect((await login(hub)).statusCode).toBe(200);
+ }finally{
+  await hub.app.close();vi.useRealTimers();vi.unstubAllGlobals();
+  rmSync(directory,{recursive:true,force:true});
+ }
 });

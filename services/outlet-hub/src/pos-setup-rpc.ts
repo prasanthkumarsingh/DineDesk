@@ -1,6 +1,6 @@
 import type {ActivationOptions} from './activation';
 
-export function posSetupRpc(options: Pick<ActivationOptions, 'url' | 'key'> | undefined, name: 'pos_setup_exchange' | 'pos_release_counter', body: object, beforeSend?: () => void) {
+export function posSetupRpc(options: Pick<ActivationOptions, 'url' | 'key'> | undefined, name: 'pos_subscription_status' | 'pos_setup_exchange' | 'pos_release_counter', body: object, beforeSend?: () => void) {
  if (!options?.url || !options.key) throw new Error('POS setup service is not configured. Contact DineDesk.');
  const key = options.key.trim();
  const publishable = key.startsWith('sb_publishable_');

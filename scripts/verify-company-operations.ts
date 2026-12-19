@@ -34,8 +34,8 @@ console.log('Migrations, SQL regressions and operations assertions passed');
 
 const checks:string[]=[];
 const rpcNames=new Set(['company_directory','company_dashboard_activity','company_owner_access','company_save_subscription',
-    'company_set_workspace_block','company_pos_status','company_pos_code','company_create_restaurant','company_invite_owner',
-    'company_sales_report','owner_sales_report','owner_restaurant_workspace','owner_invitation_status','accept_owner_invitation','read_branch_floor',
+    'company_set_subscription_stop','company_set_workspace_block','company_pos_status','company_pos_code','company_create_restaurant','company_invite_owner',
+    'company_sales_report','owner_sales_report','owner_subscription_status','owner_restaurant_workspace','owner_invitation_status','accept_owner_invitation','read_branch_floor',
     'company_add_branch']);
 let failOverview=false;
 let delayOverview=false;
@@ -184,12 +184,13 @@ try {
 
     await click('Subscriptions','nav a');await see('5 restaurants');await screenshot('subscriptions');
     await selectRestaurant('Harbour Bistro');await see('Renew subscription');await click('Renew subscription');
-    const today=new Date(await evaluate('document.querySelector("input[type=date]").value')+'T00:00:00Z');
-    const end=new Date(today.getTime()+5*86400000).toISOString().slice(0,10);
-    await set('.ops-edit label:nth-child(2) input[type=date]',end);
-    await click('Save subscription');await see('Expiring soon');await screenshot('subscription-detail');
+    await click('Save subscription');await see('Stop subscription');await screenshot('subscription-detail');
+    await click('Stop subscription');await set('textarea','Test stop');
+    await click('Stop subscription','[role=dialog] button');await see('Resume subscription');
+    await click('Resume subscription');await set('textarea','Test resume');
+    await click('Resume subscription','[role=dialog] button');await see('Stop subscription');
     await click('Overview','nav a');await see('Needs attention');
-    await wait(()=>evaluate('document.querySelector(".ops-metric.expiring strong")?.textContent==="3"'),'renewed expiry count');
+    await wait(()=>evaluate('document.querySelector(".ops-metric.expiring strong")?.textContent==="2"'),'renewed expiry count');
     await go('/subscriptions?restaurant='+harbour+'&tab=subscription');await see('Unblock owner workspace');await click('Unblock owner workspace');
     await set('textarea','Reviewed');await click('Unblock owner workspace','[role=dialog] button');await see('Unblocked');
     await click('Activity & Audit','nav a');await see('Reviewed');
@@ -239,7 +240,7 @@ try {
     await click('Open company navigation');await click('Sign out','[role=dialog] button');await see('Sign in');
     await go('/owner');await see('Owner Portal');await set('input[type=email]','ops-owner@example.test');
     await set('input[type=password]','fixture-password');await click('Sign in');
-    await see('Harbour Bistro');assert.equal(await evaluate(`document.querySelectorAll('nav[aria-label="Company navigation"]').length`),0);
+    await see('Harbour Bistro');await see('Subscription expires');assert.equal(await evaluate(`document.querySelectorAll('nav[aria-label="Company navigation"]').length`),0);
     assert(!(await visible('Demo Café')));
     await click('Sales reports','nav a');await see('Sales report');await see('Bills issued');
     assert(await evaluate("document.documentElement.scrollWidth<=innerWidth"));

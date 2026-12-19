@@ -17,6 +17,7 @@ if(process.argv.includes('--activation')){
  const binding={restaurantId:randomUUID(),branchId:randomUUID(),restaurantName:'Restaurant B',branchName:'Beach Road'};
  fixture=createServer(async(req,res)=>{
   try{
+   if(req.url==='/rest/v1/rpc/pos_subscription_status')return res.end(JSON.stringify({restaurantId:binding.restaurantId,status:'active',checkedAt:new Date().toISOString(),expiresAt:new Date(Date.now()+86400000).toISOString()}));
    if(req.method!=='POST'||req.url!=='/rest/v1/rpc/pos_setup_exchange')return res.writeHead(404).end();
    const chunks=[];for await(const chunk of req)chunks.push(chunk);
    const body=JSON.parse(Buffer.concat(chunks).toString());

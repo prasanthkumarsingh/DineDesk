@@ -72,10 +72,13 @@
       "package.json"
     ],
     "win": {
+      "icon": "installer/dinedesk.ico",
       "target": "nsis",
       "requestedExecutionLevel": "asInvoker"
     },
     "nsis": {
+      "installerIcon": "installer/dinedesk.ico",
+      "uninstallerIcon": "installer/dinedesk.ico",
       "oneClick": false,
       "allowToChangeInstallationDirectory": true,
       "perMachine": true,

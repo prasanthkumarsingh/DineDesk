@@ -21,6 +21,7 @@ it('real local HTTP exchange uses activated identity, acknowledges after apply, 
  let owners=[ownerId];
  let used=false,online=true,rejectFloor=true,floorVersion=1,retryCount=0,archiveFloor=false;const floorExchanges:any[]=[],exchanges:any[]=[],configurations:any[]=[],received=new Set<string>();
  const cloud=createServer(async(req,res)=>{let raw='';for await(const chunk of req)raw+=chunk;const body=JSON.parse(raw);res.setHeader('content-type','application/json');if(!online){res.statusCode=503;res.end(JSON.stringify({message:'Fictional network outage'}));return;}expect(body.device_secret).toBe(deviceSecret);
+  if(req.url==='/rest/v1/rpc/pos_subscription_status'){res.end(JSON.stringify({restaurantId,status:'active',checkedAt:new Date().toISOString(),expiresAt:new Date(Date.now()+86400000).toISOString()}));return;}
   if(req.url==='/rest/v1/rpc/hub_floor_exchange'){
    floorExchanges.push(body);
    if(rejectFloor){res.statusCode=404;res.end(JSON.stringify({code:'PGRST202',message:'Never log '+deviceSecret}));return;}

@@ -20,6 +20,7 @@ it('shows an open shift to shift-only staff after reload and permits removal onl
  const headers = {authorization: 'Bearer test-token', 'x-staff-session': ''};
  try {
   hub.store.bindActivatedBranch(binding, JSON.stringify({...binding, deviceSecret}));
+  hub.store.db.prepare('INSERT INTO pos_subscription VALUES(1,?,?)').run(JSON.stringify({deviceSecret,value:{restaurantId:binding.restaurantId,status:'active',checkedAt:new Date().toISOString(),expiresAt:new Date(Date.now()+86400000).toISOString()}}),Date.now());
   const status = hub.store.db.prepare('SELECT binding FROM pos_activation').get();
   expect(status?.binding).toBeTruthy();
   // Reopen below to load the persisted activation through the real startup path.
@@ -97,7 +98,7 @@ it('preserves the same counter on keep and starts at setup after verified backup
 
   const keep = createHub(path, 'test-token', {empty: true, activation});
   const status = (hub: typeof keep) => hub.app.inject({url: '/v1/activation', headers: {authorization: 'Bearer test-token'}});
-  try {expect((await status(keep)).json()).toEqual({state: 'activated', binding});}
+  try {expect((await status(keep)).json()).toEqual({state: 'activated', binding,subscriptionError:expect.stringContaining('verify')});}
   finally {await keep.app.close();}
   const db = new DatabaseSync(path);
   const original = String(db.prepare('SELECT body FROM outlet_state').get()!.body);

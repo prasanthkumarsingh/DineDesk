@@ -9,7 +9,7 @@ export type PosPreview = PosBinding & {expiresAt: string};
 
 export type PosActivationStatus =
  | {state: 'fresh' | 'review' | 'pending' | 'device_conflict' | 'unavailable'}
- | {state: 'activated'; binding: PosBinding};
+ | {state: 'activated'; binding: PosBinding; subscriptionError?: string; subscriptionEndsOn?: string};
 
 export type PosActivationRequest =
  | {action: 'resume'}

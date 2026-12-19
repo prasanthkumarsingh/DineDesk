@@ -1,6 +1,7 @@
 {
   "expo": {
     "name": "DineDesk Waiter",
+    "icon": "./assets/icon.png",
     "slug": "dinedesk-waiter",
     "scheme": "dinedesk-waiter",
     "version": "0.2.4",
@@ -20,6 +21,10 @@
       "./plugins/withRestaurantHTTPS.cjs"
     ],
     "android": {
+      "adaptiveIcon": {
+        "foregroundImage": "./assets/adaptive.png",
+        "backgroundColor": "#000000"
+      },
       "package": "in.dinedesk.waiter",
       "versionCode": 6
     },

@@ -37,15 +37,20 @@ where branch_id='43000000-0000-0000-0000-000000000001' and kind='order';
 insert into public.branch_business_status(branch_id,last_received,backfill_complete,pending,invalid)
  values ('43000000-0000-0000-0000-000000000001',now(),true,0,0);
 
-set local role authenticated;
-set local "request.jwt.claim.sub" = '41000000-0000-0000-0000-000000000001';
+-- Legacy terms predate the one-year rule.
 do $$
 declare today date := (now() at time zone 'Asia/Kolkata')::date;
 begin
- perform public.company_save_subscription('42000000-0000-0000-0000-000000000001','Standard',today-30,today,false,null);
- perform public.company_save_subscription('42000000-0000-0000-0000-000000000002','Standard',today-30,today+7,false,null);
- perform public.company_save_subscription('42000000-0000-0000-0000-000000000003','Trial',today-30,today+8,true,null);
- perform public.company_save_subscription('42000000-0000-0000-0000-000000000004','Standard',today-30,today-1,false,null);
+ insert into public.company_subscription_terms(restaurant_id,plan,starts_on,ends_on,trial) values
+ ('42000000-0000-0000-0000-000000000001','Standard',today-30,today,false),
+ ('42000000-0000-0000-0000-000000000002','Standard',today-30,today+7,false),
+ ('42000000-0000-0000-0000-000000000003','Trial',today-30,today+8,true),
+ ('42000000-0000-0000-0000-000000000004','Standard',today-30,today-1,false);
+end $$;
+set local role authenticated;
+set local "request.jwt.claim.sub" = '41000000-0000-0000-0000-000000000001';
+do $$
+begin
  perform public.company_set_workspace_block('42000000-0000-0000-0000-000000000004',true,'Support review');
 end $$;
 commit;

@@ -127,3 +127,9 @@
 .pos-risk {background:#fff1e7;color:#862e12;border-left:4px solid #c2410c;padding:14px}
 .pos-history {margin:16px 0;max-height:320px;overflow:auto;overflow-wrap:anywhere}
 .pos-history summary {cursor:pointer;font-weight:600}
+.owner-expiry { margin-left:auto; color:#d6e9df; font-size:13px; white-space:nowrap }
+.owner-expiry strong { color:#fff; margin-left:4px; font-variant-numeric:tabular-nums }
+@media(max-width:680px) {
+    .owner-expiry { order:3; width:100%; margin:0 }
+    .cloud-header:has(.owner-expiry) { row-gap:8px }
+}

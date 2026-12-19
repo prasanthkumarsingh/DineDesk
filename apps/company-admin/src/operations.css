@@ -102,3 +102,9 @@
 }
 .dialog-content:has(.ops-drawer) { inset:0 auto 0 0; width:min(310px, 88vw); max-height:none; transform:none; border-radius:0; }
 .dialog-content:has(.ops-drawer) :focus-visible,.dialog-content:has(.ops-edit) :focus-visible { outline:3px solid #18785b; outline-offset:3px; }
+.term-controls { display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:12px; padding:14px 16px; border-top:1px solid #e3ebe7; color:var(--muted); font-size:13px }
+.term-controls .stop-term { color:#a32620; background:#fff; border:1px solid #ecc2bf }
+.term-controls .stop-term:hover { background:#fff2f0 }
+.ops-edit input[readonly] { color:#215742; background:#edf6f1; font-weight:650 }
+.ops-edit .confirm-stop { color:white; background:#a52b23; border-color:#a52b23 }
+.ops-facts dd { overflow-wrap:anywhere }

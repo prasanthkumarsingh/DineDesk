@@ -77,7 +77,9 @@ insert into public.branches(id,restaurant_id,name) values ('${branch}','${restau
 insert into public.restaurants(id,name) values ('${otherRestaurant}','Disposable Other Cafe');
 insert into public.branches(id,restaurant_id,name) values ('${otherBeach}','${otherRestaurant}','Beach Road'),('${freshBranch}','${restaurant}','Fresh Branch');
 insert into public.restaurant_memberships values ('${restaurant}','${owner}','owner'),('${otherRestaurant}','${owner}','owner');`);
-const allowed=new Set(['pos_setup_exchange','hub_staff_exchange','hub_branch_configuration_status','hub_floor_exchange','hub_business_exchange','hub_business_read']);
+sql(`insert into public.company_subscription_terms(restaurant_id,plan,starts_on,ends_on,trial)
+values ('${restaurant}','Installer test',current_date-1,current_date+30,false);`);
+const allowed=new Set(['pos_subscription_status','pos_setup_exchange','hub_staff_exchange','hub_branch_configuration_status','hub_floor_exchange','hub_business_exchange','hub_business_read']);
 const rpc=(name,args,actor)=>{
  const params=Object.entries(args).map(([key,value])=>{
   assert.match(key,/^[a-z_]+$/);
