@@ -1,3 +1,4 @@
+import {occupiedTables} from '../packages/contracts/src/table-occupancy';
 import {describe,it,expect} from 'vitest';
 import {randomUUID} from 'node:crypto';
 import {SQLiteStore} from '../packages/db-sqlite/src/index';
@@ -74,3 +75,14 @@ describe('waiter commands reuse transactional POS ordering',()=>{
  });
 });
 
+
+it('shows an empty waiter visit as available on both devices until food is submitted',()=>{
+ const db=new SQLiteStore(':memory:');
+ try{
+  db.execute({id:randomUUID(),revision:db.read().revision,type:'shiftOpen',payload:{opening:0}});
+  const {orderId}=db.executeWaiter(command(db,'waiterJoin',{table:'T01',guests:2}),actor,'a');
+  for(const view of [db.read(),waiterSnapshot(db.read())])expect(occupiedTables(view).has('T01')).toBe(false);
+  db.executeWaiter(command(db,'waiterSubmit',{orderId,items:[line()]}),actor,'a');
+  for(const view of [db.read(),waiterSnapshot(db.read())])expect(occupiedTables(view).get('T01')?.id).toBe(orderId);
+ }finally{db.close();}
+});

@@ -175,6 +175,8 @@ async function uploadWorkbook() {
     await wait('workbook targets',()=>evaluate('document.querySelector("select option[value] + option")?.value'));
     await field('label:first-of-type select',restaurantId);
     await field('label:nth-of-type(2) select',branchId);
+    await wait('workbook scope',()=>evaluate('!!document.querySelector("[name=workbook-scope]")'));
+    await field('[name=workbook-scope]','full');
     const document=await send('DOM.getDocument');
     const input=await send('DOM.querySelector',{nodeId:document.root.nodeId,selector:'input[type=file]'});
     await send('DOM.setFileInputFiles',{nodeId:input.nodeId,files:[resolve('apps/company-admin/public/workbooks/DineDesk_Branch_Six_Months.xlsx')]});

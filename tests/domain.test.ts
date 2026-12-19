@@ -1,3 +1,4 @@
+import {occupiedTables} from '../packages/contracts/src/table-occupancy';
 import {describe,it,expect} from 'vitest';
 import {randomUUID} from 'node:crypto';
 import {applyCommand,distribute,paid,expectedCash,previewInvoices,orderTotals,roundRate} from '../packages/domain/src/index';
@@ -85,4 +86,38 @@ it('closes an underpaid bill with a separate settlement discount and no extra ca
  expect(()=>x.exec('pay',{invoiceId,method:'Cash',amount:500})).toThrow();
  const {customerBillText}=await import('../packages/printer-adapters/src/index');
  expect(customerBillText(i,x.state)).toContain('Settlement discount');
+});
+
+it('keeps diet choices and the matching menu ID on new kitchen tickets',()=>{
+ const x=setup(), menuId='starters-0';
+ for(const foodType of ['Veg','Non-Veg','Egg']){
+  x.exec('menu',{menuId,foodType});
+  expect(x.state.menu.find(m=>m.id===menuId)).toMatchObject({foodType,veg:foodType==='Veg'});
+ }
+ expect(()=>x.exec('menu',{menuId,foodType:'invalid'})).toThrow();
+ x.exec('add',{orderId:x.id,menuId,qty:1});
+ x.exec('kot',{orderId:x.id});
+ x.exec('menu',{menuId,foodType:'Veg'});
+ expect(x.state.tickets.at(-1)?.changes[0]).toMatchObject({menuId,foodType:'Egg'});
+});
+
+it('leaves an empty visit available, tracks unsent items and frees the table when the last draft is removed',()=>{
+ const x=setup();
+ expect(occupiedTables(x.state).has('T01')).toBe(false);
+ x.exec('add',{orderId:x.id,menuId:'starters-0',qty:1});
+ expect(occupiedTables(x.state).get('T01')?.id).toBe(x.id);
+ const lineId=x.state.orders.find(o=>o.id===x.id)!.lines[0].id;
+ x.exec('edit',{orderId:x.id,lineId,qty:0});
+ expect(occupiedTables(x.state).has('T01')).toBe(false);
+});
+it('allows moving to a previously visited table but never overwrites a real order',()=>{
+ const x=setup(), empty=randomUUID();
+ x.exec('open',{table:'T02',guests:2},empty);
+ x.exec('add',{orderId:x.id,menuId:'starters-0',qty:1});
+ x.exec('move',{orderId:x.id,table:'T02'});
+ expect(occupiedTables(x.state).get('T02')?.id).toBe(x.id);
+ expect(()=>x.exec('add',{orderId:empty,menuId:'starters-0',qty:1})).toThrow();
+ const other=randomUUID();
+ x.exec('open',{table:'T01',guests:2},other);
+ expect(()=>x.exec('move',{orderId:other,table:'T02'})).toThrow('Destination must be available');
 });

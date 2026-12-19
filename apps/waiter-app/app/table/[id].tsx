@@ -1,3 +1,4 @@
+import {occupiedTables} from '../../../../packages/contracts/src/table-occupancy';
 import {useRef,useState,useEffect} from 'react';
 import {Text,View} from 'react-native';
 import {router,useLocalSearchParams} from 'expo-router';
@@ -5,7 +6,7 @@ import {Button,Card,Connection,Screen,money} from '../../src/components';
 import {useWaiter} from '../../src/provider';
 import {styles as s} from '../../src/tokens';
 import {guestTotals} from '../../src/totals';
-export default function Table(){const {id}=useLocalSearchParams<{id:string}>(),m=useWaiter(),[guests,setGuests]=useState(2),[message,setMessage]=useState(''),[working,setWorking]=useState(false),[joining,setJoining]=useState<string>(),[details,setDetails]=useState(false),lock=useRef(false);const o=m.state?.orders.find(o=>o.table===id&&o.status==='open');
+export default function Table(){const {id}=useLocalSearchParams<{id:string}>(),m=useWaiter(),[guests,setGuests]=useState(2),[message,setMessage]=useState(''),[working,setWorking]=useState(false),[joining,setJoining]=useState<string>(),[details,setDetails]=useState(false),lock=useRef(false);const o=m.state&&id?occupiedTables(m.state).get(id):undefined;
  useEffect(()=>{if(!joining)return;const entry=m.entries.find(e=>e.id===joining),orderId=entry?.result?.orderId;if(entry?.status==='accepted'&&orderId&&m.state?.orders.some(o=>o.id===orderId&&o.status==='open')){setJoining(undefined);router.replace({pathname:'/menu/[id]',params:{id:orderId}});}if(entry?.status==='review'||entry?.status==='cancelled'){setJoining(undefined);setMessage(entry.error||'Check the pending table request in connection status.');}},[joining,m.entries,m.state?.revision]);
  async function open(){if(lock.current)return;lock.current=true;setWorking(true);setMessage('');try{const e=await m.send('waiterJoin',{table:id,guests});if(e?.status==='accepted'&&e.result?.orderId)router.replace({pathname:'/menu/[id]',params:{id:e.result.orderId}});else {if(e)setJoining(e.id);setMessage('Opening table. If the connection is interrupted, check the pending request.');}}catch(e){setMessage(e instanceof Error?e.message:'Cannot open table.');}finally{setWorking(false);lock.current=false;}}
  const disabled=m.state?.tables.find(table=>table.id===id)?.disabled;

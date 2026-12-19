@@ -14,7 +14,7 @@ try {
         }
         Get-ChildItem -LiteralPath $root -Recurse -Force -File | Sort-Object FullName | ForEach-Object {
             $relative = $_.FullName.Substring($root.Length+1).Replace('\','/')
-            if ($relative -notmatch '^(index\.html|_headers|assets/[\w.-]+\.(js|css)|workbooks/DineDesk_Branch_(Template|Six_Months)\.xlsx)$') {
+            if ($relative -notmatch '^(index\.html|_headers|(?:apple-touch-icon|dinedesk)\.png|assets/[\w.-]+\.(js|css)|workbooks/DineDesk_Branch_(Template|Six_Months)\.xlsx)$') {
                 throw "Unexpected upload file $relative"
             }
             "$Name/$relative $((Get-FileHash -LiteralPath $_.FullName -Algorithm SHA256).Hash)"

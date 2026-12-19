@@ -58,7 +58,18 @@ export function OwnerDashboard({db,userId,restaurant,reports}:{
     ];
     return <div className="od">
         {today.isError && <div role="alert">Refresh failed. Showing the last successful update.</div>}
-        {report.partial && <div role="status">Partial sales data. Some branches may be missing updates. <Link to={reports}>Check sync details</Link></div>}
+        {report.partial && <div role="status">
+            <strong>Sales may be incomplete.</strong>{' '}
+            {report.branches.filter(branch => branch.coverage_reasons.length).slice(0, 3).map(branch => {
+                const stale = branch.coverage_reasons.some(reason => reason.startsWith('Delivery acknowledgement stale'));
+                const reason = !branch.last_contact ? 'waiting for POS sync'
+                    : stale ? 'last POS contact ' + new Date(branch.last_contact).toLocaleString('en-IN', {
+                        day:'numeric', month:'short', hour:'numeric', minute:'2-digit', timeZone:'Asia/Kolkata'
+                    }) + ' IST' : branch.coverage_reasons[0];
+                return <span key={branch.id}>{branch.name} — {reason}. </span>;
+            })}
+            <Link to={reports}>Check sync details</Link>
+        </div>}
         <div className="od-hero">
             <div>
                 <span>Today’s total sales {day && '· '+dayLabel(day)}</span>

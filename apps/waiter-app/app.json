@@ -4,7 +4,7 @@
     "icon": "./assets/icon.png",
     "slug": "dinedesk-waiter",
     "scheme": "dinedesk-waiter",
-    "version": "0.2.4",
+    "version": "0.2.8",
     "orientation": "default",
     "userInterfaceStyle": "light",
     "plugins": [
@@ -26,7 +26,7 @@
         "backgroundColor": "#000000"
       },
       "package": "in.dinedesk.waiter",
-      "versionCode": 6
+      "versionCode": 10
     },
     "ios": {
       "bundleIdentifier": "in.dinedesk.waiter",

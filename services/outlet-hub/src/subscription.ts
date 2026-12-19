@@ -14,7 +14,7 @@ const messages = {
  stopped:'Your subscription has been stopped. Please contact customer care.',
  expired:'Your subscription has expired. Please contact customer care. Connect to the internet after renewal.',
  inactive:'No active subscription. Please contact customer care to activate your subscription.',
- unknown:'Connect to the internet to verify your subscription before signing in.',
+ unknown:'Unable to verify your subscription. If your connection is working, contact DineDesk support.',
  clock:'Check the date and time on this PC and reconnect to verify your subscription.'
 };
 

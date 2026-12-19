@@ -1,5 +1,5 @@
 -- Resolve the uninterrupted term only. A future term after a gap requires a new check.
-create function public.subscription_window(target uuid) returns jsonb
+create or replace function public.subscription_window(target uuid) returns jsonb
 language sql stable security definer set search_path='' as $$
  with recursive calendar as (
    select (now() at time zone 'Asia/Kolkata')::date as today
@@ -21,7 +21,7 @@ language sql stable security definer set search_path='' as $$
 $$;
 revoke all on function public.subscription_window(uuid) from public,anon,authenticated;
 
-create function public.owner_subscription_status(target_restaurant uuid) returns jsonb
+create or replace function public.owner_subscription_status(target_restaurant uuid) returns jsonb
 language plpgsql stable security definer set search_path='' as $$
 begin
  if public.verified_sales_owner(target_restaurant) is not true then
@@ -32,7 +32,7 @@ end $$;
 revoke all on function public.owner_subscription_status(uuid) from public,anon;
 grant execute on function public.owner_subscription_status(uuid) to authenticated;
 
-create function public.pos_subscription_status(device_secret text) returns jsonb
+create or replace function public.pos_subscription_status(device_secret text) returns jsonb
 language plpgsql stable security definer set search_path='' as $$
 declare restaurant uuid;
 begin

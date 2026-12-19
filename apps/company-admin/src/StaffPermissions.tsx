@@ -1,3 +1,4 @@
+import {DietMark} from '../../../packages/ui/src/DietMark';
 import {AuditRecord,Changes,Facts} from './OwnerRecords';
 import {BusinessDelivery} from './BusinessDelivery';
 import {BranchBusinessSettings} from './BranchBusinessSettings';
@@ -180,7 +181,7 @@ function BranchWorkspace({db,branch,label,section,restaurant,ownerId}:{db:Supaba
  <div hidden={section==="menu"}><details><summary>Last received counter settings and menu</summary>{actual?<div className="cloud-table-wrap">
  <p>Tax {typeof actual.settings?.taxBps==='number'?actual.settings.taxBps/100+'%':'unknown'} &middot; {actual.settings?.timezone||'Business timezone unknown'}</p>
  <table className="cloud-table"><thead><tr><th>Item</th><th>Price</th><th>Counter status</th><th>Unavailable channels</th></tr></thead><tbody>
- {(actual.menu||[]).map((item:{id:string;name:string;price:number;active:boolean;archived?:boolean})=><tr key={item.id}><td>{item.name}</td><td>{new Intl.NumberFormat('en-IN',{style:'currency',currency:'INR'}).format(item.price/100)}</td><td>{item.archived?'Removed':item.active?'Active':'Unavailable'}</td><td>{(actual.availability||[]).filter((row:{menuId:string;enabled:boolean})=>row.menuId===item.id&&!row.enabled).map((row:{channel:string})=>row.channel) .join(', ')||'\u2014'}</td></tr>)}
+ {(actual.menu||[]).map((item:import('../../../packages/contracts/src/index').MenuItem)=><tr key={item.id}><td><DietMark item={item}/> {item.name}</td><td>{new Intl.NumberFormat('en-IN',{style:'currency',currency:'INR'}).format(item.price/100)}</td><td>{item.archived?'Removed':item.active?'Active':'Unavailable'}</td><td>{(actual.availability||[]).filter((row:{menuId:string;enabled:boolean})=>row.menuId===item.id&&!row.enabled).map((row:{channel:string})=>row.channel) .join(', ')||'\u2014'}</td></tr>)}
  </tbody></table></div>:<p>Waiting for the counter to report its configuration.</p>}</details>
  <button type="button" disabled={busy} onClick={()=>void run(async()=>{await load();setSettingsRefresh(n=>n+1);})}>Reload received settings and discard unsaved changes</button>
  </div>

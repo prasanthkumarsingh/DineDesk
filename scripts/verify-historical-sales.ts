@@ -27,6 +27,15 @@ const file = (bytes, name) => new File([bytes], name);
 try {
     const input = Uint8Array.from(atob(document.querySelector('#sample').textContent), c => c.charCodeAt(0));
     const source = await readOfficeFile(file(input, 'DineDesk_Six_Months.xlsx'), ${combined});
+    if (source.tables['Menu Setup']) {
+        const menu = await readOfficeFile(file(input, 'menu.xlsx'), 'menu');
+        if (menu.errors.length || !menu.tables['Menu Setup'].length ||
+            JSON.stringify(menu.tables['Menu Setup']) !== JSON.stringify(source.tables['Menu Setup']) ||
+            JSON.stringify(menu.tables.Categories) !== JSON.stringify(source.tables.Categories) ||
+            Object.entries(menu.tables).some(([sheet, rows]) => !['Categories', 'Menu Setup'].includes(sheet) && rows.length)) {
+            throw Error('Menu-only import must isolate menu rows from branch setup and history');
+        }
+    }
     const setup = Object.fromEntries(Object.entries(source.tables).filter(([section]) =>
         ['Branch','Categories','Menu Setup','Sections','Tables'].includes(section)));
     const excel = {errors: source.errors, tables: Object.fromEntries(Object.entries(source.tables).filter(([section]) => !(section in setup)))};
@@ -148,10 +157,17 @@ if (combined) {
         `public.import_branch_workbook('${restaurant}','${target}',${quote(JSON.stringify(input))},${token ? quote(token) : 'null'})`);
     const status = (fingerprint: string) => call(actor,
         `public.branch_workbook_status('${restaurant}','${branch}',${quote(fingerprint)})`);
-    assert.deepEqual(call(actor, 'public.branch_workbook_targets()'), []);
+    assert.deepEqual(call(owner, 'public.branch_workbook_targets()'), []);
+    const other = '47200000-0000-4000-8000-000000000006';
+    const otherBranch = '47200000-0000-4000-8000-000000000007';
+    sql(`insert into public.restaurants(id,name) values ('${other}','Second restaurant');
+         insert into public.branches(id,restaurant_id,name) values ('${otherBranch}','${other}','Second branch');`);
+    const targets = call(actor, 'public.branch_workbook_targets()');
+    assert.ok(targets.some((t: any) => t.restaurantId === other && t.branchId === otherBranch && !t.setupAllowed));
+    const menuOnly = {...parsed.setup, Branch: [], Sections: [], Tables: []};
+    assert.throws(() => run(otherBranch, menuOnly), /setup import permission/);
     assert.throws(() => run(), /setup import permission/);
     sql(`
-      insert into public.branch_workbook_setup_grants values ('${actor}','${branch}');
       delete from public.historical_sales_branch_grants where branch_id='${branch}';
       insert into public.owner_branch_policy(branch_id,version,active,applied_version,policy,updated_by,applied_configuration)
       values ('${branch}',1,true,1,
@@ -161,6 +177,9 @@ if (combined) {
       insert into public.pos_primary_hubs(branch_id,device_hash,code_hash) values ('${branch}',sha256('${secret}'::bytea),sha256('setup'::bytea));
     `);
     device('hub_floor_exchange', `0,${quote(JSON.stringify(tables))},'[]',null,null`);
+    const menuPreview = run(branch, menuOnly);
+    assert.ok(menuPreview.confirmation, JSON.stringify(menuPreview.errors));
+    sql(`insert into public.branch_workbook_setup_grants values ('${actor}','${branch}')`);
     assert.match(run().errors[0].message, /Historical sales import permission/);
     const setupOnly = run(branch, parsed.setup);
     assert.ok(setupOnly.confirmation, JSON.stringify(setupOnly.errors));
@@ -170,6 +189,11 @@ if (combined) {
         console.log('Disposable branch and grants ready for the browser acceptance test.');
         process.exit(0);
     }
+    const diets = ['Veg','Non-Veg','Egg'];
+    diets.forEach((type,index) => payload['Menu Setup'][index].fields.food_type = type);
+    const invalidDiet = structuredClone(payload);
+    invalidDiet['Menu Setup'][0].fields.food_type = 'unknown';
+    assert.ok(run(branch,invalidDiet).errors.some((e:{field:string}) => e.field === 'food_type'));
     const broken = structuredClone(payload);
     broken.Tables[0].fields.seats = '0';
     assert.ok(run(branch, broken).errors.some((issue: {section: string; row: number; field: string}) =>
@@ -190,6 +214,12 @@ if (combined) {
     const policy = device('hub_staff_exchange', "1,'[]'");
     assert.deepEqual(policy.business.settings, {restaurant: 'Harbour Sample Kitchen'});
     assert.equal(policy.business.availability, undefined);
+    diets.forEach((type,index) => {
+        const code = payload['Menu Setup'][index].fields.item_code;
+        const dish = policy.business.menu.find((item:{id:string}) => item.id === code);
+        assert.equal(dish.foodType, type);
+        assert.equal(dish.veg, type === 'Veg');
+    });
     const floor = device('hub_floor_exchange', `0,${quote(JSON.stringify(tables))},'[]',null,null`);
     assert.ok(policy.business.menu.some((item: {id: string}) => item.id === 'EXISTING-DISH'));
     assert.ok(floor.tables.some((table: {id: string}) => table.id === 'EXISTING-TABLE'));

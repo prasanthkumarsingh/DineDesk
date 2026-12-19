@@ -1,3 +1,4 @@
+import {occupiedTables} from '../../contracts/src/table-occupancy';
 import type {State,StaffSession,Command} from '../../contracts/src/index';
 import {waiterCommandSchema,type WaiterCommand,type WaiterData,type WaiterResult,type WaiterSnapshot} from '../../contracts/src/waiter';
 import {applyCommand,assert} from './index';
@@ -20,7 +21,15 @@ export function applyWaiter(original:State,input:WaiterCommand,actor:StaffSessio
  if(c.type==='waiterJoin'){
   assert(s.tables.some(t=>t.id===p.table&&!t.archived),'Unknown table');
   const existing=s.orders.find(o=>o.table===p.table&&o.status==='open');
-  if(existing)orderId=existing.id;
+  if(existing){
+   orderId=existing.id;
+   if(!occupiedTables(s).has(existing.table)){
+    assert(!s.tables.find(t=>t.id===existing.table)?.disabled,'Table disabled');
+    if(p.guests)existing.guests=p.guests;
+    existing.waiterId=actor.actor;
+    existing.waiter=actor.name||actor.actor;
+   }
+  }
   else {const sessionId=createId();run('open',{table:p.table,channel:'Dine-in',guests:p.guests||2,waiter:actor.actor},sessionId);orderId=sessionId;}
  }else{
   const o=s.orders.find(o=>o.id===p.orderId&&o.status==='open'&&o.mode==='Dine-in');

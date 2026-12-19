@@ -13,3 +13,43 @@
 .historical-confirm label { display: flex; gap: .5rem; align-items: center; }
 .branch-workbook fieldset label { min-width: 0; max-width: 100%; }
 .branch-workbook fieldset select, .branch-workbook fieldset input { max-width: 100%; }
+
+.historical-sales {
+    background: white;
+    border: 1px solid #dce4e2;
+    border-radius: 14px;
+    padding: clamp(1rem, 3vw, 1.6rem);
+    margin-bottom: 1.5rem;
+    min-width: 0;
+    overflow-wrap: anywhere;
+}
+.import-heading { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: .5rem; }
+.import-heading button, .historical-actions a {
+    background: #edf6f5;
+    color: #11645e;
+    border: 1px solid #c9e3df;
+    padding: .55rem .85rem;
+    border-radius: 8px;
+    font-weight: 600;
+    text-decoration: none;
+}
+.historical-sales fieldset {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 18rem), 1fr));
+    min-width: 0;
+    gap: 1rem;
+}
+.historical-sales fieldset label { min-width: 0; font-weight: 600; gap: .45rem; }
+.historical-sales fieldset :is(select,input[type=file]) {
+    box-sizing: border-box;
+    width: 100%;
+    min-width: 0;
+    height: 46px;
+    padding: .6rem;
+    border: 1px solid #bbcaca;
+    border-radius: 8px;
+    background: white;
+    font-weight: 400;
+}
+.historical-sales fieldset :disabled { opacity: .6; cursor: not-allowed; }
+.historical-sales fieldset button.primary { min-height: 46px; }

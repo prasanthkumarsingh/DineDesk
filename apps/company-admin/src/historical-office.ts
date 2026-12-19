@@ -1,3 +1,4 @@
+import {foodTypes} from './menu-diet';
 ﻿import {strFromU8, strToU8, unzipSync, zipSync} from 'fflate';
 
 const historicalColumns = {
@@ -11,7 +12,7 @@ const historicalColumns = {
 export const setupColumns = {
     Branch: ['display_name'],
     Categories: ['category'],
-    'Menu Setup': ['item_code', 'item_name', 'category', 'price_inr', 'available'],
+    'Menu Setup': ['item_code', 'item_name', 'category', 'price_inr', 'available', 'food_type'],
     Sections: ['section'],
     Tables: ['table_code', 'table_name', 'section', 'seats'],
 } as const;
@@ -64,6 +65,14 @@ function excelDate(value: string, date1904: boolean, withTime: boolean) {
     return withTime ? iso.slice(0, 19).replace('T', ' ') : iso.slice(0, 10);
 }
 
+export function menuAvailability(input: string) {
+    switch (input.trim().toLowerCase()) {
+        case 'yes': case 'true': case '1': return 'Yes';
+        case 'no': case 'false': case '0': return 'No';
+        default: return undefined;
+    }
+}
+
 function parseRows(section: Section, rows: RawRow[], tables: ImportTables, errors: ImportIssue[], date1904 = false) {
     const issue = (row: number, field: string, message: string) => {
         if (errors.length < 100) errors.push({section, row, field, message});
@@ -79,19 +88,33 @@ function parseRows(section: Section, rows: RawRow[], tables: ImportTables, error
     const positions = columns[section].map(name => {
         const match = name.toLowerCase();
         const index = names.indexOf(match);
+        if (name === 'food_type' && index < 0) return -2;
         if (index < 0 || index !== names.lastIndexOf(match)) issue(header?.number ?? 1, name, 'Expected exactly one column with this label.');
         return index;
     });
-    if (positions.some(index => index < 0)) return;
+    if (positions.some(index => index === -1)) return;
     for (const row of body) {
         const fields: ImportRow['fields'] = {};
         columns[section].forEach((name, index) => {
+            if (positions[index] === -2) return;
             const cell = row.cells[positions[index]];
+            if (name === 'food_type' && !cell?.value && !cell?.missingFormulaValue) return;
             if (cell?.missingFormulaValue) issue(row.number, name, 'Save the calculated value in Excel or replace the formula with a value.');
             const withTime = name.endsWith('_at_local');
             fields[name] = cell?.numeric && (name === 'business_date' || withTime)
                 ? excelDate(cell.value, date1904, withTime) : cell?.value ?? '';
         });
+        if (section === 'Menu Setup') {
+            if (fields.food_type) {
+                const type = foodTypes.find(value => value.toLowerCase() === fields.food_type.toLowerCase());
+                if (type) fields.food_type = type;
+                else issue(row.number, 'food_type', 'Choose Veg, Non-Veg or Egg.');
+            }
+            const available = menuAvailability(fields.available);
+            if (available) fields.available = available;
+            else issue(row.number, 'available', 'Choose Yes or No in column available. Received ' +
+                (fields.available ? JSON.stringify(fields.available.slice(0, 40)) : 'a blank cell') + '.');
+        }
         tables[section].push({row: row.number, fields});
     }
 }
@@ -157,7 +180,7 @@ function wordDocument(files: Record<string, Uint8Array>, tables: ImportTables, e
     }
 }
 
-export async function readOfficeFile(file: File, branchWorkbook = false) {
+export async function readOfficeFile(file: File, branchWorkbook: boolean | "menu" = false) {
     const extension = file.name.toLowerCase().split('.').pop();
     if (extension !== 'xlsx' && extension !== 'docx') throw Error('Choose an .xlsx workbook or a .docx with labeled tables.');
     if (branchWorkbook && extension !== 'xlsx') throw Error('Choose an .xlsx branch workbook.');
@@ -167,6 +190,15 @@ export async function readOfficeFile(file: File, branchWorkbook = false) {
     const tables: ImportTables = {};
     const errors: ImportIssue[] = [];
     const files = readArchive(bytes);
+    if (branchWorkbook === 'menu') {
+        spreadsheet(files, tables, errors, ['Categories', 'Menu Setup']);
+        if (!tables['Menu Setup']?.length && !errors.length) {
+            errors.push({section: 'Menu Setup', row: 2, field: 'item_code',
+                message: 'Add dishes to Menu Setup. The Menu sheet is for historical sales.'});
+        }
+        return {tables: {Branch: [], Categories: tables.Categories ?? [], 'Menu Setup': tables['Menu Setup'] ?? [],
+            Sections: [], Tables: []} as ImportTables, errors};
+    }
     if (extension === 'xlsx') spreadsheet(files, tables, errors, branchWorkbook ? [...setupSections, ...historicalSections] : historicalSections);
     else wordDocument(files, tables, errors);
     const hasHistory = historicalSections.some(section => tables[section]?.length);
@@ -222,9 +254,15 @@ export function officeDocument(format: 'xlsx' | 'docx', data: Partial<Record<Sec
         sections.forEach((section, index) => {
             const path = 'xl/worksheets/sheet' + (index + 1) + '.xml';
             types += override(path, 'spreadsheetml.worksheet');
-            files[path] = '<worksheet xmlns="' + xmlMain + '"><sheetData>' + rowsFor(section).map((row, r) =>
+            files[path] = '<worksheet xmlns="' + xmlMain + '">' +
+                (section === 'Menu Setup' ? '<sheetViews><sheetView workbookViewId="0"><pane ySplit="1" topLeftCell="A2" activePane="bottomLeft" state="frozen"/></sheetView></sheetViews>' +
+                    '<cols><col min="1" max="1" width="18" customWidth="1"/><col min="2" max="2" width="45" customWidth="1"/><col min="3" max="3" width="28" customWidth="1"/><col min="4" max="6" width="16" customWidth="1"/></cols>' : '') +
+                '<sheetData>' + rowsFor(section).map((row, r) =>
                 '<row r="' + (r + 1) + '">' + row.map((value, c) => '<c r="' + String.fromCharCode(65 + c) + (r + 1) +
-                '" t="inlineStr"><is><t>' + escape(value) + '</t></is></c>').join('') + '</row>').join('') + '</sheetData></worksheet>';
+                '" t="inlineStr"><is><t>' + escape(value) + '</t></is></c>').join('') + '</row>').join('') + '</sheetData>' +
+                (section === 'Menu Setup' ? '<dataValidations count="2"><dataValidation type="list" showErrorMessage="1" errorTitle="Availability" error="Choose Yes or No." sqref="E2:E2001"><formula1>"Yes,No"</formula1></dataValidation>' +
+                    '<dataValidation type="list" allowBlank="1" showErrorMessage="1" error="Choose Veg, Non-Veg or Egg." sqref="F2:F2001"><formula1>"Veg,Non-Veg,Egg"</formula1></dataValidation></dataValidations>' : '') +
+                '</worksheet>';
         });
     }
     files['[Content_Types].xml'] = '<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types">' +

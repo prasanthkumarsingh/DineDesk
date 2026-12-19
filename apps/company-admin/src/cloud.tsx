@@ -230,7 +230,7 @@ export function RecoveryPage() {
 }
 
 function SubscriptionNotice({restaurantId,userId}:{restaurantId:string;userId:string}) {
-    const {data,isError}=useQuery({
+    const {data,isError,error}=useQuery({
         queryKey:['cloud',userId,'subscription',restaurantId], refetchInterval:60000, retry:1,
         queryFn:async()=>{
             const {data,error}=await supabase!.rpc('owner_subscription_status',{target_restaurant:restaurantId});
@@ -239,7 +239,10 @@ function SubscriptionNotice({restaurantId,userId}:{restaurantId:string;userId:st
         }
     });
     const [dismissed,setDismissed]=useState('');
-    const message=isError?'Unable to check your subscription. Retrying automatically.':subscriptionReminder(data);
+    const missingLookup = error && 'code' in error && ['PGRST202','42883'].includes(String(error.code));
+    const message = missingLookup
+        ? 'Subscription status is unavailable. Ask your administrator to update the subscription service.'
+        : isError ? 'Unable to check your subscription. Retrying automatically.' : subscriptionReminder(data);
     useEffect(()=>setDismissed(''),[message]);
     const expiry=data?.endsOn && new Intl.DateTimeFormat('en-IN',{day:'numeric',month:'short',year:'numeric',timeZone:'UTC'}).format(new Date(data.endsOn));
     return <>

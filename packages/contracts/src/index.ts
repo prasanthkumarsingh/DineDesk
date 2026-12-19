@@ -10,7 +10,7 @@ export type Command=z.infer<typeof commandSchema>;
 export const paymentMethods = ['Cash', 'UPI', 'Card', 'Pluxee'] as const;
 export type Tender = typeof paymentMethods[number];
 export type ShiftCollections = Record<Tender, {collected: number; refunds: number}>;
-export interface MenuItem {id:string;name:string;category:string;price:number;veg:boolean;eligible:boolean;station:string;icon:string;variants:{name:string;extra:number}[];modifiers:{name:string;extra:number}[];active:boolean;archived?:boolean;archiveReason?:string}
+export interface MenuItem {id:string;name:string;category:string;price:number;veg:boolean;foodType?:'Veg'|'Non-Veg'|'Egg';eligible:boolean;station:string;icon:string;variants:{name:string;extra:number}[];modifiers:{name:string;extra:number}[];active:boolean;archived?:boolean;archiveReason?:string}
 export interface Line {createdBy?:string;createdByName?:string;id:string;menuId:string;name:string;price:number;qty:number;sent:number;guest:string;held:boolean;note:string;modifier:string;sentModifier:string;sentNote:string;station:string;eligible:boolean;cancelReason?:string}
 export interface Order {waiterId?:string;complimentary?:Record<string,number>;discountPaise?:number;id:string;table:string;guests:number;waiter:string;mode:SalesChannel;status:'open'|'completed';lines:Line[];created:string}
 export interface ReceiptCell {
@@ -27,7 +27,7 @@ export interface ReceiptRow {
     gap?: number;
 }
 
-export interface Ticket {originalKot?:{number:string;time:string};receiptRows?:ReceiptRow[];tableName?:string;kind?:'bill'|'test';text?:string;id:string;number:string;orderId:string;table:string;waiter:string;time:string;station:string;changes:{oldQty?:number;newQty?:number;name:string;qty:number;action:'ADD'|'CANCEL';modifier:string;note:string}[]}
+export interface Ticket {originalKot?:{number:string;time:string};receiptRows?:ReceiptRow[];tableName?:string;kind?:'bill'|'test';text?:string;id:string;number:string;orderId:string;table:string;waiter:string;time:string;station:string;changes:{menuId?:string;foodType?:import('./menu-diet').DietLabel;oldQty?:number;newQty?:number;name:string;qty:number;action:'ADD'|'CANCEL';modifier:string;note:string}[]}
 export interface PrintJob {id:string;ticketId:string;copy:'KITCHEN'|'COUNTER';status:'queued'|'submitting'|'submitted'|'simulated'|'printed'|'failed'|'delivery-unknown';attempts:number;reprints:number;printingMode?:'simulation'|'physical';printer?:string;error?:string;nextAttempt?:string;submittedAt?:string}
 export interface Payment {shiftId?:string;businessDate?:string;id:string;method:Tender;amount:number;received:number;change:number;tip?:number;status:'pending'|'failed'|'unknown'|'succeeded';verification:'manual'|'mock';settlement:'unsettled'|'simulated';reference:string;time:string}
 export interface Allocation {lineId:string;qty:number}
