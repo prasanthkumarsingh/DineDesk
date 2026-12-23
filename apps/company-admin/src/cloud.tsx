@@ -1,6 +1,11 @@
+import {OwnerPwa} from './OwnerPwa';
+import {Security,Unlock,lockedDevice,useOwnerLock} from './OwnerSecurity';
+import {CircleUserRound,Compass} from 'lucide-react';
+import {LiveOrders} from './LiveOrders';
+import {Clock,Ellipsis} from 'lucide-react';
 import {subscriptionReminder,type SubscriptionStatus} from './subscription';
 import {ActivationManagement} from './ActivationManagement';
-import { cloudMessage } from './cloud-network';
+import { cloudMessage,networkFailure } from './cloud-network';
 import {FloorTables} from './FloorTables';
 import {StaffPermissions, type OwnerSection} from './StaffPermissions';
 import {OwnerSales} from './OwnerSales';
@@ -19,7 +24,7 @@ import type { CompanyRestaurant, Directory, DirectoryRow } from './operations-mo
 import { validateRecoverySession } from './recovery';
 import './cloud.css';
 
-const { VITE_SUPABASE_URL: url, VITE_SUPABASE_PUBLISHABLE_KEY: key } = import.meta.env;
+const url=import.meta.env.VITE_SUPABASE_URL,key=import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY;
 const ownerOrigin = import.meta.env.VITE_OWNER_ORIGIN || window.location.origin;
 const recoveryTitle = import.meta.env.MODE === 'owner' ? 'Owner Portal' : 'Company Admin';
 const recoveryPath = '/reset-password';
@@ -30,7 +35,7 @@ const ownerCallback = ownerEntry && (ownerEntry.searchParams.has('code') || owne
     || new URLSearchParams(ownerEntry.hash.slice(1)).has('error')) ? ownerEntry : null;
 export const isRecoveryPage = window.location.pathname === recoveryPath;
 const supabase = url && key ? createClient(url, key, {
-    auth: { flowType: 'pkce', detectSessionInUrl: !isRecoveryPage && !ownerCallback },
+    auth: { persistSession:!lockedDevice,autoRefreshToken:true,flowType: 'pkce', detectSessionInUrl: !isRecoveryPage && !ownerCallback },
 }) : null;
 
 if (ownerEntry) {
@@ -82,6 +87,8 @@ function useCloudSession(owner = false) {
             if (event === 'SIGNED_OUT') {
                 client.removeQueries({ queryKey: ['cloud'] });
                 client.removeQueries({ queryKey: ['owner-sales'] });
+                client.removeQueries({ queryKey: ['owner-dashboard'] });
+                client.removeQueries({ queryKey: ['live-orders'] });
             }
             setSession(next);
         });
@@ -100,7 +107,7 @@ export function CloudDashboard() {
         email={session.user.email ?? 'Company account'} signOut={() => signOut.mutate()} signOutError={signOut.error?.message}/>;
     return <>
         <header className="cloud-header">
-            <div className="brand"><img className="brand-icon" src="./dinedesk.png" alt=""/>DineDesk</div>
+            <div className="brand" style={{flexWrap:"wrap"}}><img src="./wordmark.svg" width="142" height="29" alt="DineDesk"/></div>
             {session && <button onClick={() => signOut.mutate()} disabled={signOut.isPending}>Sign out</button>}
         </header>
         <main className="cloud-main">
@@ -258,6 +265,7 @@ function SubscriptionNotice({restaurantId,userId}:{restaurantId:string;userId:st
 export function OwnerPortal() {
     const salesView=useLocation().pathname.endsWith('/reports/sales');
     const { session, signOut } = useCloudSession(true);
+    useOwnerLock(!!session);
     const [params] = useSearchParams();
     const invite = params.get('invite');
     const navigate = useNavigate();
@@ -266,7 +274,7 @@ export function OwnerPortal() {
     const [confirmation, setConfirmation] = useState<'checking' | 'failed' | null>(ownerConfirmation ? 'checking' : null);
 
     useLayoutEffect(() => {
-        document.title = 'DineDesk · Owner Portal';
+        document.title = 'DineDesk Owner';
         return () => { document.title = 'DineDesk · Company Admin'; };
     }, []);
     useEffect(() => {
@@ -278,7 +286,7 @@ export function OwnerPortal() {
     }, []);
 
     const restaurantKey = ['cloud', userId, 'owner-restaurants'];
-    const restaurants = useQuery({ queryKey: restaurantKey, enabled: Boolean(userId && !invite), queryFn: async () => {
+    const restaurants = useQuery({ queryKey: restaurantKey, refetchOnWindowFocus:"always",refetchInterval:60000,enabled: Boolean(userId && !invite), queryFn: async () => {
         const {data,error}=await supabase!.rpc('owner_restaurant_workspace');
         if(error)throw error;
         return data as CompanyRestaurant[];
@@ -291,11 +299,13 @@ export function OwnerPortal() {
             return data;
         },
     });
-    const selectedRestaurant = restaurants.data?.find(restaurant => restaurant.id === params.get('restaurant'))
+    const selectedRestaurant = restaurants.isError && !networkFailure(restaurants.error)?undefined:restaurants.data?.find(restaurant => restaurant.id === params.get('restaurant'))
         ?? (restaurants.data?.length===1?restaurants.data[0]:undefined);
 
     const menu = [
         { id: 'dashboard', label: 'Dashboard', icon: LayoutDashboard },
+        { id: 'live', label: 'Live Orders', icon: Clock },
+        { id: 'operations', label: 'Operations',icon:Compass },
         { id: 'menu', label: 'Menu', icon: BookOpen },
         { id: 'staff', label: 'Staff & Permissions', icon: UsersRound },
         { id: 'floor', label: 'Floor & Tables', icon: UtensilsCrossed },
@@ -306,6 +316,8 @@ export function OwnerPortal() {
     ] as const;
     const section = menu.find(item => item.id !== 'sales' && item.id === params.get('section'))?.id ?? 'dashboard';
     const current = salesView ? 'sales' : section;
+    const [more,setMore]=useState(false);
+    useLayoutEffect(()=>{setMore(false);window.scrollTo(0,0)},[current,selectedRestaurant?.id]);
     const page = menu.find(item=>item.id===current)!;
     const workspace = Boolean(session && !invite && selectedRestaurant && confirmation !== 'checking');
     const ownerPath = (restaurant: string, view: string) => (view === 'sales' ? '/owner/reports/sales' : '/owner')
@@ -323,14 +335,18 @@ export function OwnerPortal() {
     }
 
     return <>
-        <header className="cloud-header">
-            <div className="brand"><img className="brand-icon" src="./dinedesk.png" alt=""/>
-                {`DineDesk | ${session && !invite ? selectedRestaurant?.name ?? 'Owner Portal' : 'Owner Portal'}`}
+        <header className={workspace?'cloud-header owner-top':'cloud-header'}>
+            <div className="brand" style={{flexWrap:"wrap"}}><img src="./wordmark.svg" width="142" height="29" alt="DineDesk"/>
+                {workspace&&selectedRestaurant?<select aria-label="Restaurant" value={selectedRestaurant.id} onChange={e=>navigate(ownerPath(e.target.value,current))}>
+                    {restaurants.data?.map(r=><option key={r.id} value={r.id}>{r.name}</option>)}
+                </select>:'Owner Portal'}
             </div>
+            {workspace&&selectedRestaurant&&<OwnerPwa key={selectedRestaurant.id} scope={selectedRestaurant.id}/>}
             {userId && !invite && selectedRestaurant && <SubscriptionNotice userId={userId} key={userId+selectedRestaurant.id} restaurantId={selectedRestaurant.id}/>}
             {session && (!invite || invitation.data === 'ready') && <details className="cloud-account">
-                <summary>Account</summary>
+                <summary aria-label="Account"><CircleUserRound size={21}/></summary>
                 <div><span>{session.user.email}</span>
+                    {workspace&&<Security db={supabase!} user={session.user.id}/>}
                     <button onClick={() => signOut.mutate()} disabled={signOut.isPending}>Sign out</button></div>
             </details>}
         </header>
@@ -341,7 +357,7 @@ export function OwnerPortal() {
             {!supabase ? <p role="alert">The Owner Portal is currently unavailable.</p>
                 : confirmation === 'checking' ? <p role="status">Confirming your email…</p>
                 : session === undefined ? <p role="status">Loading session…</p>
-                : !session ? <SignIn owner onSubmit={() => setConfirmation(null)}/>
+                : !session ? <>{lockedDevice&&<Unlock db={supabase}/>}<SignIn owner onSubmit={() => setConfirmation(null)}/></>
                 : invite ? <Section title="Accept your invitation"><div className="padded">
                     {invitation.isPending ? <p role="status">Checking invitation…</p>
                         : invitation.data === 'different_email' ? <>
@@ -359,21 +375,32 @@ export function OwnerPortal() {
                     {restaurants.isSuccess && !restaurants.data.length && <p>No restaurants are assigned to this account.</p>}
                     {restaurants.data && restaurants.data.length>1 && !selectedRestaurant && <label>Choose a restaurant <select value="" onChange={event=>navigate(ownerPath(event.target.value,current))}><option value="">Select a restaurant</option>{restaurants.data.map(row=><option key={row.id} value={row.id}>{row.name} / {row.restaurant_code}</option>)}</select></label>}
                     {selectedRestaurant && <div className="owner-layout">
-                        <aside className="owner-sidebar">
+                        <nav className="owner-tabs" aria-label="Quick navigation">
+                            {(['dashboard','live','operations','sales'] as const).map(id=>{
+                                const {icon:Icon,label}=menu.find(item=>item.id===id)!;
+                                return <Link key={id} aria-current={current===id?'page':undefined} to={ownerPath(selectedRestaurant.id,id)}
+                                    onClick={()=>setMore(false)}><Icon size={21}/>{id==='sales'?'Explore':label}</Link>;
+                            })}
+                            <button aria-current={!['dashboard','live','operations','sales'].includes(current)?'page':undefined} aria-expanded={more} onClick={()=>setMore(!more)}><Ellipsis size={21}/>More</button>
+                        </nav>
+                        {more&&<button className="owner-dismiss" aria-label="Close navigation" onClick={()=>setMore(false)}/>}
+                        <aside className="owner-sidebar" data-open={more}>
                             <div className="owner-sidebar-brand"><span>Owner workspace</span><strong>{selectedRestaurant.name}</strong><small>{selectedRestaurant.restaurant_code}</small></div>
                             {restaurants.data!.length > 1 && <label>Restaurant <select value={selectedRestaurant.id}
                                 onChange={event => navigate(ownerPath(event.target.value, current), { replace: true })}>
                                 {restaurants.data!.map(restaurant => <option key={restaurant.id} value={restaurant.id}>{restaurant.name} / {restaurant.restaurant_code}</option>)}
                             </select></label>}
                             <nav aria-label="Owner navigation">
-                                {menu.map(({id,label,icon:Icon}) => <Link key={id} to={ownerPath(selectedRestaurant.id,id)}
+                                {menu.map(({id,label,icon:Icon}) => <Link key={id} onClick={()=>setMore(false)} to={ownerPath(selectedRestaurant.id,id)}
                                     aria-current={current===id?'page':undefined}><Icon size={18}/>{label}</Link>)}
                             </nav>
                         </aside>
                         <div className="owner-content">
                             {!salesView && <header className="owner-page-title"><span><page.icon size={25}/></span><div><p>{selectedRestaurant.name}</p><h1>{page.label}</h1></div></header>}
                             {current==='floor'&&<FloorTables key={selectedRestaurant.id} db={supabase!} restaurant={selectedRestaurant}/>}
-                            {current==='dashboard' ? <OwnerDashboard key={userId+selectedRestaurant.id} db={supabase!} userId={userId!} restaurant={selectedRestaurant.id} reports={ownerPath(selectedRestaurant.id,'sales')}/> :
+                            {current==='operations'?<div className="od od-panel">{menu.filter(m=>!['dashboard','live','sales','operations'].includes(m.id)).map(({id,label,icon:Icon})=><Link className="insight-row" key={id} to={ownerPath(selectedRestaurant.id,id)}><Icon size={20}/>{label}</Link>)}</div>:
+                            current==='live' ? <LiveOrders key={userId+selectedRestaurant.id} userId={userId!} db={supabase!} restaurant={selectedRestaurant}/> :
+                            current==='dashboard' ? <OwnerDashboard branches={selectedRestaurant.branches} key={userId+selectedRestaurant.id} db={supabase!} userId={userId!} restaurant={selectedRestaurant.id} reports={ownerPath(selectedRestaurant.id,'sales')}/> :
                             <div hidden={salesView||current==='floor'}>
                                 <StaffPermissions key={userId+selectedRestaurant.id} db={supabase!} restaurant={selectedRestaurant} section={section as OwnerSection} ownerId={userId}/>
                             </div>}

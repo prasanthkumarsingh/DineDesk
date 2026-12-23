@@ -1,0 +1,94 @@
+.owner-top .brand select,.od-controls :is(button,select),.owner-top>button {background:#ffffff17;color:white;border:1px solid #ffffff44;border-radius:12px;padding:9px;min-width:0}
+.owner-top .brand select {border:0;font-weight:650;background:transparent;width:auto;flex:1;max-width:330px}
+.owner-top option,.od-controls option {color:#152740;background:white}
+.owner-top>button,.owner-top .cloud-account>summary {position:relative;border:0;display:grid;place-items:center;border-radius:50%;width:39px;height:39px;padding:0}
+.owner-top .unread:after {content:'';background:#ff5252;border:2px solid #2774e5;border-radius:50%;position:absolute;top:4px;right:6px;width:8px;height:8px}
+.owner-top .cloud-account>div {max-height:65dvh;overflow:auto}
+.owner-top .cloud-account details summary {color:#154490;padding:8px 0}
+.network {position:fixed;top:0;left:0;right:0;text-align:center;font-size:12px;background:#ffe2a7;color:#673809}
+.owner-main .app-dashboard .od-hero {background:linear-gradient(158deg,#2676ea,#194ba9);display:grid;grid-template-columns:minmax(0,1fr);gap:16px}
+.od-controls {display:flex;gap:7px;align-items:center}
+.od-controls select {flex:1;text-overflow:ellipsis}
+.od-controls button {font-weight:500}
+.app-dashboard .od-hero>div>span {font-size:.91rem;letter-spacing:.045em}
+.app-dashboard .order-badge {display:inline-block;background:#ffffff19;border-radius:18px;padding:6px 10px;letter-spacing:0}
+.hourly {position:relative;line-height:1.45}
+.hourly svg {width:100%;height:clamp(135px,47cqw,245px)}
+.hourly input {position:absolute;inset:0;width:100%;height:85%;opacity:0;cursor:crosshair}
+.hourly:focus-within {outline:1px solid #fff6}
+.hourly>div,.hourly footer {display:flex;font-size:12px;justify-content:space-between;color:#edf7ff}
+.hourly footer {justify-content:center;gap:14px;padding:18px 0 4px;flex-wrap:wrap;border:0}
+.hourly i {display:inline-block;width:14px;height:3px;border-radius:2px;margin:0 5px 3px 0}
+.hourly output {position:absolute;top:0;left:0;pointer-events:none;padding:10px;border-radius:12px;background:#102c60ef;font-size:13px}
+.snapshot {background:#092960;color:white;justify-content:space-between;padding:18px 16px 30px;border:0;border-radius:17px 17px 0 0;margin-bottom:-30px}
+.snapshot:hover {background:#143d81}
+.app-dashboard .od-panel {position:relative;scroll-margin-top:118px;box-shadow:0 6px 25px #1630570b;border:1px solid #e2e7ef;border-radius:18px}
+.app-dashboard h2 {font-size:1.22rem}
+.app-dashboard h1 {font-size:1.8rem;margin-top:6px}
+.distribution {display:flex;height:12px;border-radius:8px;overflow:hidden;margin:12px 0}
+.distribution i+i {border-left:1px solid white}
+.insight-row,.od a.insight-row {display:flex;align-items:center;gap:9px;text-align:left;justify-content:flex-start;width:100%;padding:15px 0;color:#132442;background:none;border:0;border-radius:0;line-height:1.45;font-weight:550}
+.insight-row+.insight-row,.transaction+.transaction {border-top:1px solid #e8edf3}
+.insight-row i {width:11px;height:11px;flex:none;border-radius:3px}
+.insight-row b {margin-left:auto;text-align:right}
+.insight-row small {margin:3px 0 0;color:#59687d;font-weight:400}
+.insight-row:disabled {opacity:1;color:#667489;cursor:default}
+.transaction {padding:14px 0;overflow-wrap:anywhere}
+.mix {width:min(61%,215px);margin:22px auto;display:grid;place-items:center}
+.mix>* {grid-area:1/1}
+.mix svg {width:100%;transform:rotate(-90deg)}
+.mix circle {cursor:pointer}
+.mix circle:hover {stroke-width:18}
+.mix b {max-width:60%;font-size:1.16rem;pointer-events:none;text-align:center}
+.online-types,.table-summary {display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:16px 0}
+.online-types span,.table-summary span {background:#eaf2ff;color:#1352ad;border-radius:12px;padding:14px;line-height:1.7}
+.online-types span+span {background:#ffefef;color:#a43232}
+.table-summary b {display:block;font-size:1.25rem}
+.od-loading {height:60vh;background:linear-gradient(110deg,#e9eff9,#fff,#e9eff9);background-size:200% 100%;border-radius:18px}
+@media(prefers-reduced-motion:no-preference){
+ .od-loading {animation:shimmer 1.5s linear infinite}
+ @keyframes shimmer {to{background-position:-200% 0}}
+ .insight-row,.owner-tabs a {transition:background .2s}
+ html:has(.owner-top){scroll-behavior:smooth}
+}
+@media(max-width:850px){
+ .owner-main:has(.app-dashboard) {padding-top:0;background:#f5f8fe}
+ .owner-top:has(+.owner-main .app-dashboard){background:#2676ea;box-shadow:none}
+ .owner-main .app-dashboard .od-hero:first-child {margin-inline:-12px;border-radius:0;padding:12px 16px 44px;margin-bottom:-42px}
+ .app-dashboard .snapshot {position:relative}
+ .app-dashboard .od-panel {padding:17px}
+ .app-dashboard .od-hero small {text-align:center}
+ .owner-main .owner-layout .owner-tabs {padding-bottom:calc(7px + env(safe-area-inset-bottom,0px))}
+ .owner-main .owner-layout .owner-tabs a {min-width:0;white-space:nowrap}
+ .live-grid {grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}
+ .live-grid article {padding:10px 4px;text-align:center}
+ .live-grid article strong {font-size:1rem}
+ .od-controls button {font-size:12px}
+ .od-controls select {font-size:16px}
+ .owner-top .brand select {padding-inline:0;width:100%}
+ .owner-main .owner-content:has(.app-dashboard) .owner-page-title {display:none}
+ .owner-main .owner-layout .owner-content {min-width:0}
+}
+@media(max-width:359px){
+ .owner-main .app-dashboard .od-panel {padding:12px}
+ .hourly footer {gap:8px;font-size:11px}
+ .insight-row {font-size:13px}
+}
+
+.owner-main .app-dashboard .od-hero strong {font-size:clamp(2.7rem,7cqw,4.2rem);line-height:1.22;margin:10px 0}
+.owner-main .app-dashboard .od-hero small {font-size:12px;color:#edf5ff}
+.app-dashboard .od-panel {scroll-margin-top:var(--owner-header,170px)}
+.owner-main .app-dashboard .insight-row {cursor:pointer}
+.owner-main .app-dashboard div.insight-row,.owner-main .app-dashboard .insight-row:disabled {cursor:default}
+.owner-top .brand {max-width:100%}
+.owner-main .app-dashboard #online {background:linear-gradient(#f0f6ff,white 58%)}
+.owner-main .app-dashboard #payments h2 {margin-bottom:12px}
+@media(max-width:850px){
+ .owner-main .app-dashboard .od-hero {gap:12px}
+ .owner-main .app-dashboard .od-hero strong {font-size:clamp(2.5rem,10.7vw,3.6rem)}
+ .owner-main .app-dashboard .od-hero small {line-height:1.5}
+ .owner-main .app-dashboard .od-hero small+small {margin-top:-6px}
+ .owner-top .cloud-account summary::-webkit-details-marker {display:none}
+}
+
+@media(display-mode:standalone){html:has(.app-dashboard){overscroll-behavior-y:contain}}

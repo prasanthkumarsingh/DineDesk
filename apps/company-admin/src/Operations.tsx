@@ -48,7 +48,7 @@ export function OperationsShell({email, signOut, title, back, children}: {
     useEffect(() => {setDrawer(false);}, [location.pathname, location.search]);
     return <div className="ops-shell">
         <aside className="ops-sidebar">
-            <Link to="/" className="brand"><img className="brand-icon" src="./dinedesk.png" alt=""/><span>DineDesk<small>Company Admin</small></span></Link>
+            <Link to="/" className="brand"><span><img src="./wordmark.svg" width="142" height="29" alt="DineDesk"/><small>Company Admin</small></span></Link>
             <nav aria-label="Company navigation">{pages.map(({path,label,icon: Icon}) =>
                 <NavLink key={path} to={path} end={path === '/'}><Icon size={18}/>{label}</NavLink>)}</nav>
             <details className="ops-account"><summary title={email}><span>{email}</span><small>Company administrator</small></summary>

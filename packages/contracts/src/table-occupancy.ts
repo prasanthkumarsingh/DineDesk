@@ -16,3 +16,13 @@ export function occupiedTables(state: FloorState) {
     }
     return occupied;
 }
+
+export function guestTable(order:Pick<Order,'table'|'share'>, base=order.table){
+    let n=order.share?.index ?? 0, suffix='';
+    while(n>0){
+        n--;
+        suffix=String.fromCharCode(65+n%26)+suffix;
+        n=Math.floor(n/26);
+    }
+    return suffix ? base+'-'+suffix : base;
+}

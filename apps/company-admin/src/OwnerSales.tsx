@@ -1,3 +1,5 @@
+import {ClosedShiftFigures} from '../../../packages/ui/src/ShiftFigures';
+import type {Shift} from '../../../packages/contracts/src/index';
 import {Facts} from './OwnerRecords';
 import {useId, useState, type ReactNode} from 'react';
 import {useQuery} from '@tanstack/react-query';
@@ -64,6 +66,29 @@ function Coverage({report, importedBranches}: {report: SalesReport; importedBran
             </li>)}</ul>
         </details>
     </div>;
+}
+
+function ShiftClosings({db,branch,userId}: {db:SupabaseClient;branch:SalesReport['branches'][number];userId:string}) {
+    const query=useQuery({
+        queryKey:['closed-shifts',userId,branch.id,branch.date_from,branch.date_to],
+        enabled:!!branch.date_from && !!branch.date_to,
+        refetchInterval:30000,
+        queryFn:async()=>{
+            const {data,error}=await db.rpc('branch_shift_closings',{target_branch:branch.id,start_day:branch.date_from,end_day:branch.date_to});
+            if(error||!Array.isArray(data))throw Error('Shift data unavailable');
+            return data as Shift[];
+        },
+    });
+    return <section className="sales-panel">
+        <h3>{branch.name} &middot; Shift closings</h3>
+        <p>Received declarations only. Offline or pending shifts may be missing. Totals are provisional.</p>
+        {query.isError||!branch.date_from||!branch.date_to?<p role="alert">Shift data unavailable</p>:
+         query.isPending?<p>Loading shifts?</p>:!query.data.length?<p>No closed shifts received for this period.</p>:
+         query.data.map(shift=><details key={shift.id}>
+            <summary>{shift.businessDate} &middot; Closed {new Date(shift.closed!).toLocaleString('en-IN',{timeZone:branch.timezone||'Asia/Kolkata'})}</summary>
+            <ClosedShiftFigures shift={shift}/>
+         </details>)}
+    </section>;
 }
 
 export function OwnerSales({db, restaurant, userId, company = false, supportCode}: {
@@ -161,6 +186,8 @@ export function OwnerSales({db, restaurant, userId, company = false, supportCode
         {error && <p role="alert" className="error-box">{error}</p>}
 
         {report && summary && <>
+            <p role="status">{report.partial?'Incomplete cloud data. ':''}Sales reflect received records only. Reconcile against the POS before finalizing.</p>
+            {scopes.map(branch=><ShiftClosings key={branch.id} db={db} userId={userId} branch={branch}/>)}
             <dl className="sales-headlines" aria-label="Sales totals">
                 <div><dt>Net sales after credits</dt><dd>{money(summary.net)}</dd></div>
                 <div><dt>Final billed</dt><dd>{money(summary.billed)}</dd></div>
@@ -235,12 +262,13 @@ export function OwnerSales({db, restaurant, userId, company = false, supportCode
                         {report.details.length ? <>
                             <p className="sales-note">{count(report.detailCount)} {view === 'bills' ? 'bills' : 'records'} · Page {page + 1} of {pageCount}</p>
                             <div className="sales-details">{report.details.map(entry => <details key={entry.branch_id + ':' + entry.kind + ':' + entry.id}>
-                                <summary><span><strong>{entry.id}</strong><small>{entry.branch} · {period(entry.business_date)} · {entry.reason === 'Historical import' ? (entry.kind === 'bill' ? 'Imported bill' : 'Imported collection') : entry.kind}</small></span>
-                                    <span>{entry.kind === 'bill' ? money(entry.billed) : entry.amount != null ? money(entry.amount) : ''}</span></summary>
+                                <summary><span><strong>{entry.status==='Bill cancelled'?'Cancelled bill '+entry.bill_id:entry.kind==='kot-cancellation'?'KOT cancellation '+entry.order_id:entry.id}</strong><small>{entry.branch} · {period(entry.business_date)} · {entry.reason === 'Historical import' ? (entry.kind === 'bill' ? 'Imported bill' : 'Imported collection') : entry.kind}</small></span>
+                                    <span>{entry.status==='Bill cancelled'?entry.reason?.split(' | ').find(line=>/^(Cancelled by |Staff )/.test(line)):entry.kind === 'bill' ? money(entry.billed) : entry.amount != null ? money(entry.amount) : ''}</span></summary>
                                 <div className="sales-entry">
+                                    {entry.status==='Bill cancelled'&&entry.reason?.split(' | ').map((line,index)=><div key={index} style={{overflowWrap:'anywhere'}}>{line}</div>)}
                                     <Facts rows={[
                                         ['Bill',entry.bill_id!==entry.id?entry.bill_id:null],['Order',entry.order_id],
-                                        ['Method',entry.method],['Status',entry.status],['Reason',entry.reason],['Quantity',entry.quantity]
+                                        ['Record ID',entry.id],['Method',entry.method],['Status',entry.status],['Reason',entry.status==='Bill cancelled'?null:entry.reason],['Quantity',entry.quantity]
                                     ]}/>
                                     {entry.kind==='bill'&&<Facts rows={[
                                         ['Gross',money(entry.gross)],['Discount',money(entry.discount)],['Net',money(entry.net)],

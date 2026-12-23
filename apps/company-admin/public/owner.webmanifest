@@ -1,0 +1,6 @@
+{
+ "id":"/#/owner","name":"DineDesk Owner","short_name":"DineDesk Owner",
+ "start_url":"/#/owner","scope":"/","display":"standalone",
+ "theme_color":"#2066d7","background_color":"#2066d7",
+ "icons":[{"src":"/dinedesk.png","sizes":"512x512","type":"image/png"},{"src":"/apple-touch-icon.png","sizes":"180x180","type":"image/png"}]
+}

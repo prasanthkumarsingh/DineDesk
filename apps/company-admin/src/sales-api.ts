@@ -10,6 +10,24 @@ export async function readSales(db:SupabaseClient,filters:SalesFilters,page=0,si
  const {data,error}=await db.rpc(filters.company?'company_sales_report':'owner_sales_report',{target_restaurant:filters.restaurant,target_branch:filters.branch||null,date_preset:filters.preset,from_date:filters.preset==='Custom dates'?filters.from:null,to_date:filters.preset==='Custom dates'?filters.to:null,period_group:filters.group,detail_page:page,detail_limit:size,...(referenceTime?{reference_time:referenceTime}:{}),...(detailKind!=='all'?{detail_kind:detailKind}:{})});
  if(error)throw Error(error.message||'Unable to read sales report');if(!data||!Array.isArray(data.branches)||!data.summary)throw Error('Invalid sales report response');return data;
 }
+export const isCancellation=(item:SalesDetail)=>item.kind==='kot-cancellation'||(item.kind==='audit'&&item.status==='Bill cancelled');
+export const netReceived=(summary:SalesTotals)=>summary.recorded_collections==null||summary.refunds==null
+ ? null : summary.recorded_collections-summary.refunds;
+
+export async function todayWithCancellations(db:SupabaseClient,restaurant:string){
+ const filters:SalesFilters={restaurant,branch:'',preset:'Today',group:'day',from:'',to:''};
+ const first=await readSales(db,filters,0,500,undefined,'adjustments');
+ const cancellations=first.details.filter(isCancellation);
+ let seen=first.details.length;
+ for(let page=1;seen<first.detailCount;page++){
+  const next=await readSales(db,filters,page,500,first.referenceTime,'adjustments');
+  if(next.sourceVersion!==first.sourceVersion||next.detailCount!==first.detailCount||!next.details.length)
+   throw Error('Sales changed during refresh');
+  cancellations.push(...next.details.filter(isCancellation));
+  seen+=next.details.length;
+ }
+ return {...first,cancellations};
+}
 const monetary=['gross','discounts','net','tax','charges','billed','recorded_collections','refunds','unpaid'] as const;
 export function matchesSalesSnapshot(a:SalesReport,b:SalesReport){const scope=(r:SalesReport)=>r.branches.map(x=>({id:x.id,from:x.date_from,to:x.date_to,coverage:x.coverage_reasons}));return a.sourceVersion===b.sourceVersion&&a.partial===b.partial&&JSON.stringify(a.summary)===JSON.stringify(b.summary)&&JSON.stringify(scope(a))===JSON.stringify(scope(b));}
 export function salesCSV(report:SalesReport,details:SalesDetail[]){
